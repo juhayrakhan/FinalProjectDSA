@@ -13,7 +13,7 @@ static string cid(unsigned int v) { return "c" + to_string(v); }
 // ---------------------------------------------------------------- breadcrumb (Section 5.2.2)
 string crumb() {
     DynamicArray<string> rev;
-    for (FNode* n = cwd; n != root; n = n->parent) rev.push(n->name);
+    for (FileNode* n = cwd; n != root; n = n->parent) rev.push(n->name);
     DynamicArray<string> seg;
     seg.push("root");
     for (int i = rev.size() - 1; i >= 0; i--) seg.push(rev[i]);

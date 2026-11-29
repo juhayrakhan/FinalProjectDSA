@@ -349,7 +349,7 @@ void cmdSimilar(DynamicArray<string>& t) {
             pickPair(ab, A.n, ba, B.n, bn, bd);
             pickPair(eab, A.n, eba, B.n, en, ed);
             string line = num(rank) + " " + dispName(A.d) + " " + dispName(B.d) + " " + num(pctRound(bn, bd)) + "% " + num(pctRound(en, ed)) + "%";
-            DynamicArray<Commit*> la, lb; Commit* lca; int sa, sb;
+            DynamicArray<CommitNode*> la, lb; CommitNode* lca; int sa, sb;
             lcaOf(A.d, B.d, lca, la, lb, sa, sb);
             if (lca) line += " fork-related (LCA " + cid(lca->num) + ")";
             pl(line);

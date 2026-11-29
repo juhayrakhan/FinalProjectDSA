@@ -1,7 +1,7 @@
 // part_doc.h - (included inside struct Engine) documents, editing, staging, save, discard.
 
 // ---------------------------------------------------------------- document lifecycle
-Doc* newDocRaw(FNode* node) {
+Doc* newDocRaw(FileNode* node) {
     Doc* d = new Doc;
     d->id = ++nextFile; d->node = node; d->lastMod = tick;
     node->doc = d;
@@ -9,9 +9,9 @@ Doc* newDocRaw(FNode* node) {
     docById.put(d->id, d);
     return d;
 }
-Doc* newDoc(FNode* node) {                     // every new document starts with a root commit
+Doc* newDoc(FileNode* node) {                     // every new document starts with a root commit
     Doc* d = newDocRaw(node);
-    Commit* c = newCommit(0, 0);
+    CommitNode* c = newCommit(0, 0);
     c->refs = 1;
     d->head = c;
     return d;
@@ -206,7 +206,7 @@ void cmdSave() {
         return;
     }
     indexOps(d, d->staged);
-    Commit* c = newCommit(d->head, 0);
+    CommitNode* c = newCommit(d->head, 0);
     int nops = d->staged.size();
     c->ops.takeFrom(d->staged);
     bloomOps(c->bloom, c->ops);

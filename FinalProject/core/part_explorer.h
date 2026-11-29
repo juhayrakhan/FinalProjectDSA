@@ -14,19 +14,19 @@ bool validAuthor(const string& s) {
     for (int i = 0; i < len(s); i++) if (!isCharacter(s[i])) return false;
     return true;
 }
-static string joinPath(FNode* par, const string& name) { return par->path == "/" ? "/" + name : par->path + "/" + name; }
-static FNode* findKid(FNode* par, const string& name) {
-    for (int i = 0; i < par->kids.size(); i++) if (par->kids[i]->name == name) return par->kids[i];
+static string joinPath(FileNode* par, const string& name) { return par->path == "/" ? "/" + name : par->path + "/" + name; }
+static FileNode* findKid(FileNode* par, const string& name) {
+    for (int i = 0; i < par->child.size(); i++) if (par->child[i]->name == name) return par->child[i];
     return 0;
 }
-static void freeFN(FNode* n) {
-    for (int i = 0; i < n->kids.size(); i++) freeFN(n->kids[i]);
+static void freeFN(FileNode* n) {
+    for (int i = 0; i < n->child.size(); i++) freeFN(n->child[i]);
     delete n;
 }
-FNode* mkNode(FNode* par, const string& name, bool file) {
-    FNode* n = new FNode;
+FileNode* mkNode(FileNode* par, const string& name, bool file) {
+    FileNode* n = new FileNode;
     n->name = name; n->file = file; n->parent = par; n->path = joinPath(par, name);
-    par->kids.push(n);
+    par->child.push(n);
     paths.put(n->path, n);
     return n;
 }
@@ -54,23 +54,23 @@ bool norm(const string& p, string& out) {            // absolute normalised path
     if (out.empty()) out = "/";
     return true;
 }
-FNode* lookup(const string& p) {                  // O(1) expected through the path table
+FileNode* lookup(const string& p) {                  // O(1) expected through the path table
     string a;
     if (!norm(p, a)) return 0;
-    FNode** x = paths.find(a);
+    FileNode** x = paths.find(a);
     return x ? *x : 0;
 }
 Doc* docAt(const string& abs) {                   // live document at an absolute path
-    FNode** x = paths.find(abs);
+    FileNode** x = paths.find(abs);
     return (x && (*x)->file) ? (*x)->doc : 0;
 }
 Doc* resolveDoc(const string& a) {
-    FNode* n = lookup(a);
+    FileNode* n = lookup(a);
     if (!n) { err(a + " does not exist"); return 0; }
     if (!n->file) { err(a + " is a folder, not a document"); return 0; }
     return n->doc;
 }
-FNode* refFolder() { return cur ? cur->node->parent : cwd; }
+FileNode* refFolder() { return cur ? cur->node->parent : cwd; }
 string dispName(Doc* d) {                         // same folder as the current document: name; else absolute path
     return d->node->parent == refFolder() ? d->node->name : d->node->path;
 }
@@ -88,7 +88,7 @@ void cmdCd(const string& a) {
         else err(a + " does not exist");
         return;
     }
-    FNode** x = paths.find(ab);
+    FileNode** x = paths.find(ab);
     if (!x) { err(a + " does not exist"); return; }
     if ((*x)->file) { err(a + " is not a folder"); return; }
     cwd = *x;
@@ -98,7 +98,7 @@ bool docLimit() {
     if (docs.size() >= 50) { err("limit of 50 documents reached"); return true; }
     return false;
 }
-bool nameOk(const string& name, FNode* par) {
+bool nameOk(const string& name, FileNode* par) {
     if (!validName(name)) { err("invalid name \"" + name + "\""); return false; }
     if (findKid(par, name)) { err(name + " already exists in " + par->path); return false; }
     return true;
@@ -110,7 +110,7 @@ void cmdMkdir(const string& name) {
 void cmdNew(const string& name) {
     if (!nameOk(name, cwd)) return;
     if (docLimit()) return;
-    FNode* n = mkNode(cwd, name, true);
+    FileNode* n = mkNode(cwd, name, true);
     newDoc(n);
     pl("created " + name + " (F" + num(n->doc->id) + ")");
     healAll();
@@ -127,9 +127,9 @@ long docBytes(Doc* d) {
     for (LNode* x = d->tree.first(); x; x = LineTree::next(x)) s += len(x->text) + 1;
     return s;
 }
-long keyNum(FNode* f, int key) { return key == 1 ? (long)f->doc->lastMod : docBytes(f->doc); }
+long keyNum(FileNode* f, int key) { return key == 1 ? (long)f->doc->lastMod : docBytes(f->doc); }
 // three-way compare of two files by key (0 name, 1 modified, 2 size, 3 ext)
-int keyCmp(FNode* a, FNode* b, int key) {
+int keyCmp(FileNode* a, FileNode* b, int key) {
     if (key == 0 || key == 3) {
         string x = toLowercase(key == 0 ? a->name : extOf(a->name)), y = toLowercase(key == 0 ? b->name : extOf(b->name));
         return x < y ? -1 : (y < x ? 1 : 0);
@@ -148,26 +148,26 @@ void cmdLs(DynamicArray<string>& t) {
         } else if (a == "asc" || a == "desc") { desc = a == "desc"; i++; }
     }
     if (i < t.size()) { usage("ls [name|modified|size|ext] [asc|desc]"); return; }
-    DynamicArray<FNode*> st, fo, fi;
-    for (int j = 0; j < cwd->kids.size(); j++) {
-        FNode* k = cwd->kids[j];
+    DynamicArray<FileNode*> st, fo, fi;
+    for (int j = 0; j < cwd->child.size(); j++) {
+        FileNode* k = cwd->child[j];
         if (!k->file) fo.push(k); else if (k->starred) st.push(k); else fi.push(k);
     }
     // stable sort: descending reverses the comparison, not the list
-    auto fileLess = [&](FNode* a, FNode* b) { return desc ? keyCmp(b, a, key) < 0 : keyCmp(a, b, key) < 0; };
+    auto fileLess = [&](FileNode* a, FileNode* b) { return desc ? keyCmp(b, a, key) < 0 : keyCmp(a, b, key) < 0; };
     stableSort(st, fileLess);
     stableSort(fi, fileLess);
-    stableSort(fo, [&](FNode* a, FNode* b) { return toLowercase(a->name) < toLowercase(b->name); });
+    stableSort(fo, [&](FileNode* a, FileNode* b) { return toLowercase(a->name) < toLowercase(b->name); });
     for (int j = 0; j < st.size(); j++) pl(fileLine(st[j]));
     for (int j = 0; j < fo.size(); j++) pl(fo[j]->name + "/");
     for (int j = 0; j < fi.size(); j++) pl(fileLine(fi[j]));
 }
-string fileLine(FNode* f) {
+string fileLine(FileNode* f) {
     return string(f->starred ? "* " : "") + f->name + " " + plural(f->doc->tree.size(), "line") + " " +
            num(docBytes(f->doc)) + " B t=" + num(f->doc->lastMod);
 }
 void cmdStar(const string& a, bool on) {
-    FNode* n = lookup(a);
+    FileNode* n = lookup(a);
     if (!n) { err(a + " does not exist"); return; }
     if (!n->file) { err("only files can be starred"); return; }
     if (on && n->starred) { err(n->name + " is already starred"); return; }
@@ -175,7 +175,7 @@ void cmdStar(const string& a, bool on) {
     n->starred = on;
 }
 void cmdProps(const string& a) {
-    FNode* n = lookup(a);
+    FileNode* n = lookup(a);
     if (!n) { err(a + " does not exist"); return; }
     if (!n->file) { err("only files have properties"); return; }
     string e = extOf(n->name);
@@ -188,28 +188,28 @@ void cmdProps(const string& a) {
 }
 
 // ---------------------------------------------------------------- recycle bin
-static bool isAncestorOrSame(FNode* anc, FNode* n) {
+static bool isAncestorOrSame(FileNode* anc, FileNode* n) {
     for (; n; n = n->parent) if (n == anc) return true;
     return false;
 }
-Doc* firstStaged(FNode* n) {
+Doc* firstStaged(FileNode* n) {
     if (n->file) return n->doc->staged.size() ? n->doc : 0;
-    for (int i = 0; i < n->kids.size(); i++) { Doc* d = firstStaged(n->kids[i]); if (d) return d; }
+    for (int i = 0; i < n->child.size(); i++) { Doc* d = firstStaged(n->child[i]); if (d) return d; }
     return 0;
 }
-int countDocs(FNode* n) {
+int countDocs(FileNode* n) {
     if (n->file) return 1;
     int c = 0;
-    for (int i = 0; i < n->kids.size(); i++) c += countDocs(n->kids[i]);
+    for (int i = 0; i < n->child.size(); i++) c += countDocs(n->child[i]);
     return c;
 }
-void binSubtree(FNode* n) {                    // documents leave the graphs; paths leave the table
+void binSubtree(FileNode* n) {                    // documents leave the graphs; paths leave the table
     if (n->file) { detachGraph(n->doc); n->doc->inBin = true; }
-    for (int i = 0; i < n->kids.size(); i++) binSubtree(n->kids[i]);
+    for (int i = 0; i < n->child.size(); i++) binSubtree(n->child[i]);
     paths.erase(n->path);
 }
 void cmdRm(const string& a) {
-    FNode* n = lookup(a);
+    FileNode* n = lookup(a);
     if (!n) { err(a + " does not exist"); return; }
     if (n == root || isAncestorOrSame(n, cwd)) { err("cannot remove the root or the current folder"); return; }
     Doc* bad = firstStaged(n);
@@ -217,8 +217,8 @@ void cmdRm(const string& a) {
     BinItem* b = new BinItem;
     b->num = ++binCtr; b->node = n; b->origParent = n->parent->path; b->origName = n->name;
     binSubtree(n);
-    FNode* par = n->parent;
-    for (int i = 0; i < par->kids.size(); i++) if (par->kids[i] == n) { par->kids.removeAt(i); break; }
+    FileNode* par = n->parent;
+    for (int i = 0; i < par->child.size(); i++) if (par->child[i] == n) { par->child.removeAt(i); break; }
     n->parent = 0;
     bin.push(b);
     if (cur && cur->inBin) cur = 0;
@@ -238,15 +238,15 @@ static string restoredName(const string& nm) {
     if (k < 0) return nm + "_restored";
     return nm.substr(0, k) + "_restored" + nm.substr(k);
 }
-void relink(FNode* n) {                        // recompute paths below a re-attached node
+void relink(FileNode* n) {                        // recompute paths below a re-attached node
     n->path = joinPath(n->parent, n->name);
     paths.put(n->path, n);
     if (n->file) n->doc->inBin = false;
-    for (int i = 0; i < n->kids.size(); i++) relink(n->kids[i]);
+    for (int i = 0; i < n->child.size(); i++) relink(n->child[i]);
 }
-void collectDocs(FNode* n, DynamicArray<Doc*>& out) {
+void collectDocs(FileNode* n, DynamicArray<Doc*>& out) {
     if (n->file) out.push(n->doc);
-    for (int i = 0; i < n->kids.size(); i++) collectDocs(n->kids[i], out);
+    for (int i = 0; i < n->child.size(); i++) collectDocs(n->child[i], out);
 }
 void cmdRestore(const string& a) {
     int k;
@@ -255,13 +255,13 @@ void cmdRestore(const string& a) {
     for (int i = 0; i < bin.size(); i++) if (bin[i]->num == k) bi = i;
     if (bi < 0) { err("the bin has no item " + a); return; }
     BinItem* b = bin[bi];
-    FNode* node = b->node;
-    FNode** pp = paths.find(b->origParent);
+    FileNode* node = b->node;
+    FileNode** pp = paths.find(b->origParent);
     bool avail = pp && !(*pp)->file;
-    FNode* par = avail ? *pp : root;
+    FileNode* par = avail ? *pp : root;
     string nm = b->origName; bool taken = false;
     while (findKid(par, nm)) { taken = true; nm = restoredName(nm); }
-    node->name = nm; node->parent = par; par->kids.push(node);
+    node->name = nm; node->parent = par; par->child.push(node);
     relink(node);
     string orig = b->origName, origPar = b->origParent;
     bin.removeAt(bi);
@@ -276,9 +276,9 @@ void cmdRestore(const string& a) {
     for (int i = 0; i < ds.size(); i++) rebuildGraph(ds[i]);   // rescan saved text, re-resolve
     healAll();
 }
-void killSubtree(FNode* n, int& cnt) {
+void killSubtree(FileNode* n, int& cnt) {
     if (n->file && n->doc) { killDoc(n->doc); cnt++; }
-    for (int i = 0; i < n->kids.size(); i++) killSubtree(n->kids[i], cnt);
+    for (int i = 0; i < n->child.size(); i++) killSubtree(n->child[i], cnt);
     delete n;
 }
 void cmdEmptyBin() {
