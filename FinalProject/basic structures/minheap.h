@@ -5,7 +5,7 @@
 struct HeapItem { double score; int visit; int arr; int b; };
 struct MinHeap {
 	DynamicArray<HeapItem> h; int k;
-	explicit MinHeap(int kk) : k(kk) {}
+	MinHeap(int kk) : k(kk) {}
 	// "smaller" = toLowercase score; among equal scores the later visit is smaller
 	static bool lt(const HeapItem& x, const HeapItem& y) {
 		return x.score < y.score || (x.score == y.score && x.visit > y.visit);

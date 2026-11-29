@@ -1,8 +1,8 @@
 // part_history.h - (included inside struct Engine) commit DAG, log, view, fork, LCA, merge.
 
 // ---------------------------------------------------------------- commits and reference counts
-Commit* newCommit(Commit* p1, Commit* p2) {
-    Commit* c = new Commit;
+CommitNode* newCommit(CommitNode* p1, CommitNode* p2) {
+    CommitNode* c = new CommitNode;
     c->num = ++nextCommit; c->p1 = p1; c->p2 = p2; c->tick = tick;
     c->depth = p1 ? 1 + getMax(p1->depth, p2 ? p2->depth : 0) : 0;
     c->bloom = new Bloom(bloomM, bloomK);
@@ -14,11 +14,11 @@ Commit* newCommit(Commit* p1, Commit* p2) {
     return c;
 }
 // a commit is freed when its count (children + heads) reaches 0; parents' counts then drop, cascading
-void release(Commit* c) {
-    Stack<Commit*> s;
+void release(CommitNode* c) {
+    Stack<CommitNode*> s;
     s.push(c);
     while (!s.empty()) {
-        Commit* x = s.pop();
+        CommitNode* x = s.pop();
         if (--x->refs > 0) continue;
         if (x->p1) s.push(x->p1);
         if (x->p2) s.push(x->p2);
@@ -26,21 +26,21 @@ void release(Commit* c) {
         delete x;
     }
 }
-void setHead(Doc* d, Commit* c) {
+void setHead(Doc* d, CommitNode* c) {
     c->refs++;
-    Commit* old = d->head;
+    CommitNode* old = d->head;
     d->head = c;
     if (old) release(old);
 }
 
 // ---------------------------------------------------------------- stamping and LCA (Section 5.5)
 // marks every ancestor of h (through all parents) with a fresh stamp; which=0 uses markA, 1 markB
-int stamp(Commit* h, int which, DynamicArray<Commit*>* list) {
+int stamp(CommitNode* h, int which, DynamicArray<CommitNode*>* list) {
     int st = ++stampCtr;
-    Stack<Commit*> s;
+    Stack<CommitNode*> s;
     s.push(h);
     while (!s.empty()) {
-        Commit* c = s.pop();
+        CommitNode* c = s.pop();
         int& m = which ? c->markB : c->markA;
         if (m == st) continue;
         m = st;
@@ -51,36 +51,36 @@ int stamp(Commit* h, int which, DynamicArray<Commit*>* list) {
     return st;
 }
 // A's ancestors get markA == sa, B's get markB == sb; lca = deepest commit stamped by both
-void lcaOf(Doc* a, Doc* b, Commit*& lca, DynamicArray<Commit*>& la, DynamicArray<Commit*>& lb, int& sa, int& sb) {
+void lcaOf(Doc* a, Doc* b, CommitNode*& lca, DynamicArray<CommitNode*>& la, DynamicArray<CommitNode*>& lb, int& sa, int& sb) {
     sa = stamp(a->head, 0, &la);
     sb = stamp(b->head, 1, &lb);
     lca = 0;
     for (int i = 0; i < la.size(); i++) {
-        Commit* c = la[i];
+        CommitNode* c = la[i];
         if (c->markB != sb) continue;
         if (!lca || c->depth > lca->depth || (c->depth == lca->depth && c->num < lca->num)) lca = c;
     }
 }
 // text at commit `head`: walk first parents, stack them, pop oldest-first and apply
-void replay(Commit* head, LineTree& t) {
-    Stack<Commit*> s;
-    for (Commit* c = head; c; c = c->p1) s.push(c);
+void replay(CommitNode* head, LineTree& t) {
+    Stack<CommitNode*> s;
+    for (CommitNode* c = head; c; c = c->p1) s.push(c);
     while (!s.empty()) {
-        Commit* c = s.pop();
+        CommitNode* c = s.pop();
         for (int i = 0; i < c->ops.size(); i++) applyFwd(t, c->ops.get(i));
     }
 }
 
 void cmdLog() {
     if (!cur) { err("no document is open"); return; }
-    for (Commit* c = cur->head; c; c = c->p1) {
+    for (CommitNode* c = cur->head; c; c = c->p1) {
         string s = cid(c->num) + " t=" + num(c->tick) + " depth " + num(c->depth);
         if (!c->p1) s += " root";
         else {
             s += " ops " + num(c->ops.size());
             if (c->p2) s += " merges " + cid(c->p2->num);
             DynamicArray<string> au;
-            for (int i = 0; i < c->ops.size(); i++) if (!hasTok(au, c->ops.get(i).author)) au.push(c->ops.get(i).author);
+            for (int i = 0; i < c->ops.size(); i++) if (!hasTok(au, c->ops.get(i).currentauthor)) au.push(c->ops.get(i).currentauthor);
             s += " authors ";
             for (int i = 0; i < au.size(); i++) s += (i ? ", " : "") + au[i];
         }
@@ -92,8 +92,8 @@ void cmdView(const string& a) {
     int k = 0;
     bool ok = len(a) > 1 && a[0] == 'c' && parseInt(a.substr(1), k);
     if (!ok) { usage("view <commit>"); return; }
-    Commit* found = 0;
-    for (Commit* c = cur->head; c; c = c->p1) if (c->num == k) found = c;
+    CommitNode* found = 0;
+    for (CommitNode* c = cur->head; c; c = c->p1) if (c->num == k) found = c;
     if (!found) { err(a + " is not in the first-parent history of " + cur->node->name); return; }
     LineTree t;
     replay(found, t);
@@ -107,10 +107,10 @@ void cmdFork(const string& src, const string& nn) {
     Doc* s = resolveDoc(src);
     if (!s) return;
     if (s->staged.size()) { err(s->node->name + " has staged changes; save or discard first"); return; }
-    FNode* par = s->node->parent;
+    FileNode* par = s->node->parent;
     if (!nameOk(nn, par)) return;
     if (docLimit()) return;
-    FNode* node = mkNode(par, nn, true);
+    FileNode* node = mkNode(par, nn, true);
     Doc* d = newDocRaw(node);                  // new FileID, same folder
     d->tree.copyFrom(s->tree);                 // deep copy, same LineIDs
     d->head = s->head; s->head->refs++;        // shares the head commit
@@ -128,12 +128,12 @@ void cmdFork(const string& src, const string& nn) {
 void cmdCommon(const string& a, const string& b) {
     Doc* x = resolveDoc(a); if (!x) return;
     Doc* y = resolveDoc(b); if (!y) return;
-    DynamicArray<Commit*> la, lb; Commit* lca; int sa, sb;
+    DynamicArray<CommitNode*> la, lb; CommitNode* lca; int sa, sb;
     lcaOf(x, y, lca, la, lb, sa, sb);
     if (!lca) { err(a + " and " + b + " share no common ancestor"); return; }
     pl("common ancestor: " + cid(lca->num) + " (depth " + num(lca->depth) + ")");
     for (int side = 0; side < 2; side++) {
-        DynamicArray<Commit*>& L = side ? lb : la;
+        DynamicArray<CommitNode*>& L = side ? lb : la;
         DynamicArray<int> ids;
         for (int i = 0; i < L.size(); i++) if ((side ? L[i]->markA != sa : L[i]->markB != sb)) ids.push(L[i]->num);
         stableSort(ids, [](int p1, int p2) { return p1 > p2; });
@@ -173,19 +173,19 @@ void cmdMerge(const string& inName, const string& tgName) {
     if (in2 == tg) { err("a document cannot be merged into itself"); return; }
     if (tg->staged.size()) { err(tg->node->name + " has staged changes; save or discard first"); return; }
     if (in2->staged.size()) { err(in2->node->name + " has staged changes; save or discard first"); return; }
-    DynamicArray<Commit*> la, lb; Commit* lca; int sa, sb;
+    DynamicArray<CommitNode*> la, lb; CommitNode* lca; int sa, sb;
     lcaOf(tg, in2, lca, la, lb, sa, sb);          // markA = ancestors of target, markB = of incoming
     if (in2->head->markA == sa) { pl("already up to date"); return; }
     if (!lca) { err(inName + " and " + tgName + " share no common ancestor"); return; }
 
     // incoming ops: first-parent chain down to an ancestor of the target, replayed oldest-first
-    Stack<Commit*> stk;
-    for (Commit* c = in2->head; c && c->markA != sa; c = c->p1) stk.push(c);
+    Stack<CommitNode*> stk;
+    for (CommitNode* c = in2->head; c && c->markA != sa; c = c->p1) stk.push(c);
     // target touched set: LineIDs edited/deleted on the target since the common history
     HashMap<unsigned long long, Touch, HId> touched;
-    for (Commit* c = tg->head; c && c->markB != sb; c = c->p1) {
+    for (CommitNode* c = tg->head; c && c->markB != sb; c = c->p1) {
         for (int i = c->ops.size() - 1; i >= 0; i--) {
-            Op& o = c->ops.get(i);
+            Operation& o = c->ops.get(i);
             if (o.type == OP_INS || touched.find(o.id)) continue;
             Touch tc; tc.kind = o.type == OP_EDIT ? 1 : 2; tc.prev = o.anchor;
             touched.put(o.id, tc);
@@ -193,14 +193,14 @@ void cmdMerge(const string& inName, const string& tgName) {
     }
     LineTree work;                                 // working copy: abort simply frees it
     work.copyFrom(tg->tree);
-    CircularQueue<Op> applied;
+    CircularQueue<Operation> applied;
     HashMap<unsigned long long, int, HId> dec;
     int nApp = 0, nSkip = 0, nKept = 0, nNote = 0;
     bool aborted = false;
     while (!stk.empty() && !aborted) {
-        Commit* c = stk.pop();
+        CommitNode* c = stk.pop();
         for (int i = 0; i < c->ops.size() && !aborted; i++) {
-            Op& o = c->ops.get(i);                 // iterated with get(i), never popped
+            Operation& o = c->ops.get(i);                 // iterated with get(i), never popped
             if (o.type == OP_INS) {
                 if (work.find(o.id)) { nSkip++; continue; }
                 unsigned long long anchorUsed = o.anchor; LNode* a = 0;
@@ -211,8 +211,8 @@ void cmdMerge(const string& inName, const string& tgName) {
                         pl("note: " + lid(o.id) + " appended at the end because its anchor " + lid(o.anchor) + " no longer exists");
                     }
                 }
-                LNode* nn = work.insertAfter(a, o.id, o.newText, o.author);
-                Op r; r.type = OP_INS; r.id = o.id; r.anchor = anchorUsed; r.newText = o.newText; r.author = o.author;
+                LNode* nn = work.insertAfter(a, o.id, o.newText, o.currentauthor);
+                Operation r; r.type = OP_INS; r.id = o.id; r.anchor = anchorUsed; r.newText = o.newText; r.currentauthor = o.currentauthor;
                 applied.push(r); nApp++;
                 warnText(work.rank(nn), o.newText);
             } else if (o.type == OP_DEL) {
@@ -224,8 +224,8 @@ void cmdMerge(const string& inName, const string& tgName) {
                     if (ch == 0) { nKept++; continue; }
                 }
                 int rk = work.rank(n);
-                Op r; r.type = OP_DEL; r.id = o.id; r.anchor = rk > 1 ? work.select(rk - 1)->id : 0;
-                r.oldText = n->text; r.oldAuthor = n->author; r.author = o.author;
+                Operation r; r.type = OP_DEL; r.id = o.id; r.anchor = rk > 1 ? work.select(rk - 1)->id : 0;
+                r.oldText = n->text; r.originalauthor = n->author; r.currentauthor = o.currentauthor;
                 work.erase(n);
                 applied.push(r); nApp++;
             } else {
@@ -239,8 +239,8 @@ void cmdMerge(const string& inName, const string& tgName) {
                     if (ch == 0) { nKept++; continue; }
                     LNode* a = 0;                  // take: re-insert after the DeleteLine's prevLineID
                     if (tc->prev) { a = work.find(tc->prev); if (!a) a = work.last(); }
-                    LNode* nn = work.insertAfter(a, o.id, o.newText, o.author);
-                    Op r; r.type = OP_INS; r.id = o.id; r.anchor = a ? a->id : 0; r.newText = o.newText; r.author = o.author;
+                    LNode* nn = work.insertAfter(a, o.id, o.newText, o.currentauthor);
+                    Operation r; r.type = OP_INS; r.id = o.id; r.anchor = a ? a->id : 0; r.newText = o.newText; r.currentauthor = o.currentauthor;
                     applied.push(r); nApp++;
                     warnText(work.rank(nn), o.newText);
                     continue;
@@ -250,9 +250,9 @@ void cmdMerge(const string& inName, const string& tgName) {
                     if (ch == 2) { aborted = true; break; }
                     if (ch == 0) { nKept++; continue; }
                 }
-                Op r; r.type = OP_EDIT; r.id = o.id; r.oldText = n->text; r.newText = o.newText;
-                r.oldAuthor = n->author; r.author = o.author;
-                n->text = o.newText; n->author = o.author;
+                Operation r; r.type = OP_EDIT; r.id = o.id; r.oldText = n->text; r.newText = o.newText;
+                r.originalauthor = n->author; r.currentauthor = o.currentauthor;
+                n->text = o.newText; n->author = o.currentauthor;
                 applied.push(r); nApp++;
                 warnText(work.rank(n), o.newText);
             }
@@ -267,7 +267,7 @@ void cmdMerge(const string& inName, const string& tgName) {
         return;
     }
     indexOps(tg, applied);
-    Commit* c = newCommit(tg->head, in2->head);    // parent1 = old target head, parent2 = incoming head
+    CommitNode* c = newCommit(tg->head, in2->head);    // parent1 = old target head, parent2 = incoming head
     c->ops.takeFrom(applied);
     bloomOps(c->bloom, c->ops);
     setHead(tg, c);

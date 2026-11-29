@@ -16,7 +16,7 @@ int main(int argc, char** argv) {
             if (!f.ok) { cout << "error: cannot open " << argv[1] << "\n"; rc = 1; }
             else { e.runLoop(f); if (e.checkOn) e.finishCheck(); }
         } else {
-            StdinInput si;
+            TerminalInput si;
             e.runLoop(si);
         }
         if (e.halted) rc = 2;

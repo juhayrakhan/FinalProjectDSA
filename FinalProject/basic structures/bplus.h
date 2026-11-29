@@ -30,7 +30,7 @@ struct BPlus {
     int m; BNode* root;
     struct Split { bool did; string key; BNode* right; };
 
-    explicit BPlus(int order) : m(order), root(0) {}
+    BPlus(int order) : m(order), root(0) {}
     ~BPlus() { freeRec(root); }
 
     int minLeaf() const { return m / 2; }          // ceil((m-1)/2)
