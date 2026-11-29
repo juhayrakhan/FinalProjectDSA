@@ -2,10 +2,10 @@
 #include <string>
 using namespace std;
 
-int len(const string& s);
+int len(const std::string& s);
 bool isLetter(char c);
 bool isDigit(char c);
 bool isCharacter(char c);
 char toLowercase(char c);
-string toLowercase(const string& s);
+std::string toLowercase(const std::string& s);
 int getMax(int a, int b);

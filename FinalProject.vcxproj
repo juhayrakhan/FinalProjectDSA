@@ -31,17 +31,11 @@
     <ClInclude Include="FinalProject\basic structures\utilityfuncs.h" />
     <ClInclude Include="FinalProject\core\engine.h" />
     <ClInclude Include="FinalProject\core\enginedata.h" />
-    <ClInclude Include="FinalProject\core\part_doc.h" />
-    <ClInclude Include="FinalProject\core\part_explorer.h" />
-    <ClInclude Include="FinalProject\core\part_history.h" />
-    <ClInclude Include="FinalProject\core\part_search.h" />
-    <ClInclude Include="FinalProject\core\part_tools.h" />
     <ClInclude Include="FinalProject\core\tokenisehelp.h" />
     <ClInclude Include="FinalProject\tracker.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FinalProject\basic structures\utilityfuncs.cpp" />
-    <ClCompile Include="FinalProject\core\part_core.cpp" />
     <ClCompile Include="FinalProject\core\tokenisehelp.cpp" />
     <ClCompile Include="FinalProject\main.cpp" />
   </ItemGroup>

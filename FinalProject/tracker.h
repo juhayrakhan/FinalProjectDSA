@@ -1,5 +1,5 @@
 // tracker.h - allocation tracker (Section 5.12).
-// Every allocation in the program (including string's) goes through the
+// Every allocation in the program (including std::string's) goes through the
 // global operator new / delete replaced here, so the exit report can detect leaks.
 
 

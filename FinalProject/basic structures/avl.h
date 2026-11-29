@@ -6,7 +6,7 @@
 #include "hash.h"
 
 struct LNode {
-    unsigned long long id; string text, author;
+    unsigned long long id; std::string text, author;
     LNode *l, *r, *p;
     int h, sz;
 };
@@ -59,7 +59,7 @@ struct LineTree {
         }
     }
     // insert a new line right after `anchor` (anchor == 0: at the top). O(log N)
-    LNode* insertAfter(LNode* anchor, unsigned long long id, const string& text, const string& author) {
+    LNode* insertAfter(LNode* anchor, unsigned long long id, const std::string& text, const std::string& author) {
         LNode* x = new LNode;
         x->id = id; x->text = text; x->author = author;
         x->l = x->r = x->p = 0; x->h = 1; x->sz = 1;
@@ -127,17 +127,17 @@ struct LineTree {
         ids.swapWith(o.ids);
     }
     // invariant check; why = "kind|detail"
-    bool verify(string& why) const {
+    bool verify(std::string& why) const {
         if (root && root->p) { why = "avl-parent|root has a parent"; return false; }
         int cnt = 0;
         if (!chk(root, why, cnt)) return false;
         if (cnt != ids.count) { why = "lineid-map|map holds " + to_string(ids.count) + " entries, tree " + to_string(cnt) + " lines"; return false; }
         return true;
     }
-    bool chk(LNode* n, string& why, int& cnt) const {
+    bool chk(LNode* n, std::string& why, int& cnt) const {
         if (!n) return true;
         cnt++;
-        string nm = "node L" + to_string(n->id);
+        std::string nm = "node L" + to_string(n->id);
         if (n->l && n->l->p != n) { why = "avl-parent|" + nm + ", left child has wrong parent"; return false; }
         if (n->r && n->r->p != n) { why = "avl-parent|" + nm + ", right child has wrong parent"; return false; }
         if (!chk(n->l, why, cnt) || !chk(n->r, why, cnt)) return false;

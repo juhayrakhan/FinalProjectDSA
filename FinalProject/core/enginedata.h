@@ -14,8 +14,8 @@ const int OP_INS = 0, OP_DEL = 1, OP_EDIT = 2;
 struct Operation {
 	int type;
 	unsigned long long id, anchor;
-	string oldText, newText;
-	string originalauthor, currentauthor;
+	std::string oldText, newText;
+	std::string originalauthor, currentauthor;
 	Operation() : type(0), id(0), anchor(0) {}
 };
 
@@ -34,7 +34,7 @@ struct CommitNode {
 struct Doc;
 
 struct FileNode {                // explorer (N-ary tree) node
-	string name, path;
+	std::string name, path;
 	bool file, starred;
 	FileNode* parent;
 	DynamicArray<FileNode*> child;
@@ -43,7 +43,7 @@ struct FileNode {                // explorer (N-ary tree) node
 };
 
 struct Edge { unsigned int other; int count; };
-struct Unres { string path; int count; };
+struct Unres { std::string path; int count; };
 
 struct Doc {
 	unsigned int id; FileNode* node;
@@ -58,21 +58,21 @@ struct Doc {
 	Doc() : id(0), node(0), head(0), lastMod(0), inBin(false), visit(0), par(0), expanding(false) {}
 };
 
-struct BinItem { int num; FileNode* node; string origParent; string origName; };
-struct Delta { int k; string path; int d; };
+struct BinItem { int num; FileNode* node; std::string origParent; std::string origName; };
+struct Delta { int k; std::string path; int d; };
 
 // kind 1 = edited, 2 = deleted on the target
 struct Touch { int kind; unsigned long long prev; };
 
 class Input {
 public: // source of command lines (keyboard, script, fuzzer answers)
-	virtual bool line(string& out) = 0;
+	virtual bool line(std::string& out) = 0;
 	virtual bool isScript() = 0;
 	virtual ~Input() {}
 };
 class TerminalInput : public Input {
 public:
-	bool line(string& out) {
+	bool line(std::string& out) {
 		if (!getline(cin, out)) return false;
 		if (!out.empty() && out[out.size() - 1] == '\r') out.erase(out.size() - 1);
 		return true;
@@ -82,8 +82,8 @@ public:
 class FileInput : public Input {
 public:
 	ifstream f; bool ok;
-	FileInput(const string& path) : f(path.c_str()) { ok = f.is_open(); }
-	bool line(string& out) {
+	FileInput(const std::string& path) : f(path.c_str()) { ok = f.is_open(); }
+	bool line(std::string& out) {
 		if (!getline(f, out)) return false;
 		if (!out.empty() && out[out.size() - 1] == '\r') out.erase(out.size() - 1);
 		return true;

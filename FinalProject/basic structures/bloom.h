@@ -12,14 +12,14 @@ struct Bloom {
         for (int i = 0; i < nb; i++) bits[i] = 0;
     }
     ~Bloom() { delete[] bits; }
-    void add(const string& t) {
+    void add(const std::string& t) {
         unsigned int h1 = fnv1a(t), h2 = djb2(t) | 1u;
         for (unsigned int i = 0; i < k; i++) {
             unsigned long long p = ((unsigned long long)h1 + (unsigned long long)i * h2) % m;
             bits[p >> 3] = (unsigned char)(bits[p >> 3] | (1u << (p & 7)));
         }
     }
-    bool test(const string& t) const {          // O(k)
+    bool test(const std::string& t) const {          // O(k)
         unsigned int h1 = fnv1a(t), h2 = djb2(t) | 1u;
         for (unsigned int i = 0; i < k; i++) {
             unsigned long long p = ((unsigned long long)h1 + (unsigned long long)i * h2) % m;
@@ -45,16 +45,16 @@ struct CountingBloom {
         for (unsigned int i = 0; i < m; i++) c[i] = 0;
     }
     ~CountingBloom() { delete[] c; }
-    unsigned long long pos(const string& t, unsigned int i) const {
+    unsigned long long pos(const std::string& t, unsigned int i) const {
         return ((unsigned long long)fnv1a(t) + (unsigned long long)i * (unsigned long long)(djb2(t) | 1u)) % m;
     }
-    void inc(const string& t) {                 // saturates at 15
+    void inc(const std::string& t) {                 // saturates at 15
         for (unsigned int i = 0; i < k; i++) { unsigned long long p = pos(t, i); if (c[p] < 15) c[p]++; }
     }
-    void dec(const string& t) {                 // a counter at 15 is never decremented
+    void dec(const std::string& t) {                 // a counter at 15 is never decremented
         for (unsigned int i = 0; i < k; i++) { unsigned long long p = pos(t, i); if (c[p] > 0 && c[p] < 15) c[p]--; }
     }
-    bool allPositive(const string& t) const {
+    bool allPositive(const std::string& t) const {
         for (unsigned int i = 0; i < k; i++) if (c[pos(t, i)] == 0) return false;
         return true;
     }
