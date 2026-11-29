@@ -38,6 +38,24 @@
     <ClInclude Include="FinalProject\basic structures\utilityfuncs.h">
       <Filter>basicstructures</Filter>
     </ClInclude>
+    <ClInclude Include="FinalProject\basic structures\all.h">
+      <Filter>basicstructures</Filter>
+    </ClInclude>
+    <ClInclude Include="FinalProject\basic structures\circularqueue.h">
+      <Filter>basicstructures</Filter>
+    </ClInclude>
+    <ClInclude Include="FinalProject\basic structures\hash.h">
+      <Filter>basicstructures</Filter>
+    </ClInclude>
+    <ClInclude Include="FinalProject\basic structures\mergesort.h">
+      <Filter>basicstructures</Filter>
+    </ClInclude>
+    <ClInclude Include="FinalProject\basic structures\minheap.h">
+      <Filter>basicstructures</Filter>
+    </ClInclude>
+    <ClInclude Include="FinalProject\core\tokenisehelp.h">
+      <Filter>core</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FinalProject\main.cpp" />

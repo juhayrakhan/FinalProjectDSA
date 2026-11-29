@@ -46,22 +46,22 @@ bool checkInner(DynamicArray<LineTree*>& sv) {
     }
     // commit DAG
     for (int i = 0; i < commits.nb; i++)
-        for (HashMap<unsigned long long, Commit*, HId>::Node* x = commits.b[i]; x; x = x->next) x->val->chk = 0;
+        for (HashMap<unsigned long long, CommitNode*, HId>::Node* x = commits.b[i]; x; x = x->next) x->val->chk = 0;
     for (int i = 0; i < commits.nb; i++)
-        for (HashMap<unsigned long long, Commit*, HId>::Node* x = commits.b[i]; x; x = x->next) {
-            Commit* c = x->val;
+        for (HashMap<unsigned long long, CommitNode*, HId>::Node* x = commits.b[i]; x; x = x->next) {
+            CommitNode* c = x->val;
             int want = c->p1 ? 1 + getMax(c->p1->depth, c->p2 ? c->p2->depth : 0) : 0;
             if (c->depth != want) return fail("dag-depth", cid(c->num) + " has depth " + num(c->depth) + ", expected " + num(want));
             if (c->p1) c->p1->chk++;
             if (c->p2) c->p2->chk++;
         }
     for (int i = 0; i < docs.size(); i++) {
-        Commit** h = commits.find(docs[i]->head->num);
+        CommitNode** h = commits.find(docs[i]->head->num);
         if (!h || *h != docs[i]->head) return fail("dag-head", docs[i]->node->name + " head does not exist");
         docs[i]->head->chk++;
     }
     for (int i = 0; i < commits.nb; i++)
-        for (HashMap<unsigned long long, Commit*, HId>::Node* x = commits.b[i]; x; x = x->next)
+        for (HashMap<unsigned long long, CommitNode*, HId>::Node* x = commits.b[i]; x; x = x->next)
             if (x->val->refs != x->val->chk)
                 return fail("dag-refcount", cid(x->val->num) + " has count " + num(x->val->refs) + ", expected " + num(x->val->chk));
     // B+ tree structure
@@ -153,12 +153,12 @@ bool checkInner(DynamicArray<LineTree*>& sv) {
 // ---------------------------------------------------------------- seeded fuzzer
 struct FuzzIn : Input {                        // answers merge prompts and records them
     unsigned int* st; ofstream* f;
-    bool line(string& o) override {
+    bool line(string& o) {
         o = (Engine::rnd(*st, 2) == 0) ? "keep" : "take";
         (*f) << o << "\n"; f->flush();
         return true;
     }
-    bool isScript() override { return false; }
+    bool isScript() { return false; }
 };
 static int rnd(unsigned int& st, int n) {               // state = (state * 1103515245 + 12345) mod 2^31
     st = (unsigned int)(((unsigned long long)st * 1103515245ULL + 12345ULL) % 2147483648ULL);
