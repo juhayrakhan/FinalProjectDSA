@@ -11,7 +11,7 @@ static_assert(BP_ORDER >= 3, "B+ tree order must be at least 3");
 constexpr int BP_FUZZ_ORDER = 3;
 
 struct Posting { unsigned int file; unsigned long long line; };
-int cmpPost(const Posting& a, const Posting& b) {
+inline int cmpPost(const Posting& a, const Posting& b) {
     if (a.file != b.file) return a.file < b.file ? -1 : 1;
     if (a.line != b.line) return a.line < b.line ? -1 : 1;
     return 0;

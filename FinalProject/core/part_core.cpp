@@ -1,17 +1,25 @@
-// part_core.h - (included inside struct Engine) output, parsing, dispatch, run loop.
+#include "engine.h"
+using namespace std;
 
 // ---------------------------------------------------------------- output helpers
-void p(const string& s) { if (!quiet) cout << s; }
-void pl(const string& s) { if (!quiet) cout << s << "\n"; }
-void err(const string& s) { pl("error: " + s); }
-void usage(const string& s) { err("usage: " + s); }
-static string num(long v) { return to_string(v); }
-static string plural(long n, const char* w) { return to_string(n) + " " + w + (n == 1 ? "" : "s"); }
-static string lid(unsigned long long v) { return "L" + to_string(v); }
-static string cid(unsigned int v) { return "c" + to_string(v); }
+void Engine::p(const string& s) { if (!quiet) cout << s; }
+
+void Engine::pl(const string& s) { if (!quiet) cout << s << "\n"; }
+
+void Engine::err(const string& s) { pl("error: " + s); }
+
+void Engine::usage(const string& s) { err("usage: " + s); }
+
+string Engine::num(long v) { return to_string(v); }
+
+string Engine::plural(long n, const char* w) { return to_string(n) + " " + w + (n == 1 ? "" : "s"); }
+
+string Engine::lid(unsigned long long v) { return "L" + to_string(v); }
+
+string Engine::cid(unsigned int v) { return "c" + to_string(v); }
 
 // ---------------------------------------------------------------- breadcrumb (Section 5.2.2)
-string crumb() {
+string Engine::crumb() {
     DynamicArray<string> rev;
     for (FileNode* n = cwd; n != root; n = n->parent) rev.push(n->name);
     DynamicArray<string> seg;
@@ -35,7 +43,7 @@ string crumb() {
 
 // ---------------------------------------------------------------- command line parsing
 // words are split on blanks; a word that starts with '"' begins the quoted tail
-void split(const string& s, DynamicArray<string>& t, string& tail) {
+void Engine::split(const string& s, DynamicArray<string>& t, string& tail) {
     int i = 0, n = len(s);
     while (i < n) {
         while (i < n && (s[i] == ' ' || s[i] == '\t' || s[i] == '\r')) i++;
@@ -51,8 +59,9 @@ void split(const string& s, DynamicArray<string>& t, string& tail) {
         i = j;
     }
 }
+
 // 0 ok, 1 not inside double quotes, 2 longer than 200 characters
-int parseQuoted(const string& tail, string& out) {
+int Engine::parseQuoted(const string& tail, string& out) {
     if (tail.empty() || tail[0] != '"') return 1;
     string r; int i = 1; bool closed = false;
     while (i < len(tail)) {
@@ -66,7 +75,8 @@ int parseQuoted(const string& tail, string& out) {
     out = r;
     return 0;
 }
-bool textArg(const string& tail, string& out) {
+
+bool Engine::textArg(const string& tail, string& out) {
     int r = parseQuoted(tail, out);
     if (r == 1) { err("text must be inside double quotes"); return false; }
     if (r == 2) { err("line text is longer than 200 characters"); return false; }
@@ -74,7 +84,7 @@ bool textArg(const string& tail, string& out) {
 }
 
 // ---------------------------------------------------------------- dispatch
-void exec(const string& line) {
+void Engine::exec(const string& line) {
     tick++;                                   // now(): one tick per command line
     bool wasOn = checkOn;
     DynamicArray<string> t; string tail;
@@ -82,7 +92,8 @@ void exec(const string& line) {
     bool isCheckCmd = false;
     if (t.size() == 0) {
         if (!tail.empty()) err("unknown command \"" + tail + "\"");
-    } else {
+    }
+    else {
         const string& c = t[0];
         int na = t.size() - 1 + (tail.empty() ? 0 : 1);
         if (c == "check") isCheckCmd = true;
@@ -134,7 +145,7 @@ void exec(const string& line) {
 }
 
 // reads one merge answer line from the active input source
-bool readAnswer(string& a) {
+bool Engine::readAnswer(string& a) {
     if (!in) return false;
     while (in->line(a)) {
         int s = 0;
@@ -149,7 +160,7 @@ bool readAnswer(string& a) {
     return false;
 }
 
-void runLoop(Input& src) {
+void Engine::runLoop(Input& src) {
     Input* saveIn = in; bool saveScript = script;
     in = &src; script = src.isScript();
     string line;
@@ -165,7 +176,7 @@ void runLoop(Input& src) {
     in = saveIn; script = saveScript;
 }
 
-void cmdRun(const string& path) {
+void Engine::cmdRun(const string& path) {
     FileInput f(path);
     if (!f.ok) { err("cannot open file " + path); return; }
     runLoop(f);

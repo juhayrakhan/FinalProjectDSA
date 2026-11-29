@@ -5,9 +5,6 @@
     <ClInclude Include="FinalProject\core\engine.h">
       <Filter>core</Filter>
     </ClInclude>
-    <ClInclude Include="FinalProject\core\part_core.h">
-      <Filter>core</Filter>
-    </ClInclude>
     <ClInclude Include="FinalProject\core\part_doc.h">
       <Filter>core</Filter>
     </ClInclude>
@@ -56,9 +53,21 @@
     <ClInclude Include="FinalProject\core\tokenisehelp.h">
       <Filter>core</Filter>
     </ClInclude>
+    <ClInclude Include="FinalProject\core\enginedata.h">
+      <Filter>core</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FinalProject\main.cpp" />
+    <ClCompile Include="FinalProject\core\part_core.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="FinalProject\basic structures\utilityfuncs.cpp">
+      <Filter>basicstructures</Filter>
+    </ClCompile>
+    <ClCompile Include="FinalProject\core\tokenisehelp.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Text Include="FinalProject\tests\bin.txt">
