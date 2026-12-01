@@ -226,11 +226,11 @@ struct LineTree {
         root = clone(o.root, 0);
         for (AvlNode* x = first(); x; x = next(x)) ids.put(x->id, x);
     }
-    void swapWitgetHeight(LineTree& o) {
+    void swapWith(LineTree& o) {
        AvlNode* temp = root; 
        root = o.root;
        o.root = temp;
-        ids.swapWitgetHeight(o.ids);
+        ids.swapWith(o.ids);
     }
   
     bool verify(string& why) const {

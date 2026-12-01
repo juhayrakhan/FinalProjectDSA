@@ -102,7 +102,7 @@ struct HashMap {
 		nb = nb2;
 	
 	}
-	void swapWitgetHeight(HashMap& o) {
+	void swapWith(HashMap& o) {
 		Node** tb = b; 
 		b = o.b;
 		o.b = tb;

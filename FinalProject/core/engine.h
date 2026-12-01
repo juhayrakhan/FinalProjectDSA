@@ -364,7 +364,7 @@ public:
     static std::string extOf(const std::string& n) { int k = n.rfind('.'); return k < 0 ? std::string("") : n.substr(k + 1); }
     long docBytes(Doc* d) {
         long s = 0;
-        for (LNode* x = d->tree.first(); x; x = LineTree::next(x)) s += len(x->text) + 1;
+        for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x)) s += len(x->text) + 1;
         return s;
     }
     long keystringifynum(FileNode* f, int key) { return key == 1 ? (long)f->doc->lastMod : docBytes(f->doc); }
@@ -561,31 +561,31 @@ public:
     // ---------------------------------------------------------------- applying operations to a tree
     static void applyFwd(LineTree& t, const Operation& o) {
         if (o.type == OP_INS) {
-            LNode* a = o.anchor ? t.find(o.anchor) : 0;
+            AvlNode* a = o.anchor ? t.find(o.anchor) : 0;
             if (o.anchor && !a) a = t.last();
             t.insertAfter(a, o.id, o.newText, o.currentauthor);
         }
         else if (o.type == OP_DEL) {
-            LNode* n = t.find(o.id);
+            AvlNode* n = t.find(o.id);
             if (n) t.erase(n);
         }
         else {
-            LNode* n = t.find(o.id);
+            AvlNode* n = t.find(o.id);
             if (n) { n->text = o.newText; n->author = o.currentauthor; }
         }
     }
     static void applyInv(LineTree& t, const Operation& o) {
         if (o.type == OP_INS) {
-            LNode* n = t.find(o.id);
+            AvlNode* n = t.find(o.id);
             if (n) t.erase(n);
         }
         else if (o.type == OP_DEL) {
-            LNode* a = o.anchor ? t.find(o.anchor) : 0;
+            AvlNode* a = o.anchor ? t.find(o.anchor) : 0;
             if (o.anchor && !a) a = t.last();
             t.insertAfter(a, o.id, o.oldText, o.originalauthor);
         }
         else {
-            LNode* n = t.find(o.id);
+            AvlNode* n = t.find(o.id);
             if (n) { n->text = o.oldText; n->author = o.originalauthor; }
         }
     }
@@ -626,7 +626,7 @@ public:
             return;
         }
         if (n < 1 || n > lines) { LF.printerr("line " + LF.stringifynum(n) + " does not exist (the document has " + LF.stringifynum(lines) + " lines)"); return; }
-        LNode* x = d->tree.select(n);
+        AvlNode* x = d->tree.select(n);
         if (sub == "edit") {
             Operation o; o.type = OP_EDIT; o.id = x->id; o.oldText = x->text; o.newText = text; o.originalauthor = x->author; o.currentauthor = currentauthor;
             x->text = text; x->author = currentauthor;
@@ -643,10 +643,10 @@ public:
         }
     }
     void doInsert(Doc* d, int pos, const std::string& text, const std::string& currentauthor) {
-        LNode* anchor = pos > 1 ? d->tree.select(pos - 1) : 0;
+        AvlNode* anchor = pos > 1 ? d->tree.select(pos - 1) : 0;
         unsigned long long id = ++nextLine;
         Operation o; o.type = OP_INS; o.id = id; o.anchor = anchor ? anchor->id : 0; o.newText = text; o.currentauthor = currentauthor;
-        LNode* nn = d->tree.insertAfter(anchor, id, text, currentauthor);
+        AvlNode* nn = d->tree.insertAfter(anchor, id, text, currentauthor);
         d->staged.push(o);
         LF.print_wline("staged InsertLine(" + LF.lid(id) + ")");
         warnText(d->tree.rank(nn), text);
@@ -670,7 +670,7 @@ public:
     int blockedCount(Doc* d) {
         int c = 0;
         DynamicArray<std::string> tk;
-        for (LNode* x = d->tree.first(); x; x = LineTree::next(x)) {
+        for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x)) {
             tokenize(x->text, tk);
             for (int i = 0; i < tk.size(); i++) if (blocked.find(tk[i])) { c++; break; }
         }
@@ -678,7 +678,7 @@ public:
     }
     void showDoc(Doc* d, int indent, bool top) {
         int n = 1;
-        for (LNode* x = d->tree.first(); x; x = LineTree::next(x), n++) {
+        for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x), n++) {
             std::string pre(indent * 4, ' ');
             if (top) LF.print_wline(pre + LF.stringifynum(n) + " [" + x->author + "] " + x->text);
             else LF.print_wline(pre + "[" + x->author + "] " + x->text);
@@ -706,7 +706,7 @@ public:
     void cmdAuthors() {
         if (!cur) { LF.printerr("no document is open"); return; }
         DynamicArray<std::string> names; DynamicArray<int> cnt;
-        for (LNode* x = cur->tree.first(); x; x = LineTree::next(x)) {
+        for (AvlNode* x = cur->tree.first(); x; x = LineTree::next(x)) {
             int k = -1;
             for (int i = 0; i < names.size(); i++) if (names[i] == x->author) k = i;
             if (k < 0) { names.push(x->author); cnt.push(1); }
@@ -717,10 +717,10 @@ public:
     void cmdTac(const std::string& a) {
         Doc* d = resolveDoc(a);
         if (!d) return;
-        Stack<LNode*> st;                          // push in order, pop = reverse order
-        for (LNode* x = d->tree.first(); x; x = LineTree::next(x)) st.push(x);
+        Stack<AvlNode*> st;                          // push in order, pop = reverse order
+        for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x)) st.push(x);
         while (!st.empty()) {
-            LNode* x = st.pop();
+            AvlNode* x = st.pop();
             LF.print_wline(LF.stringifynum(d->tree.rank(x)) + " [" + x->author + "] " + x->text);
         }
     }
@@ -867,7 +867,7 @@ public:
         replay(found, t);
         LF.print_wline("view " + a + " (read-only, " + LF.plural(t.size(), "line") + ")");
         int n = 1;
-        for (LNode* x = t.first(); x; x = LineTree::next(x), n++) LF.print_wline(LF.stringifynum(n) + " [" + x->author + "] " + x->text);
+        for (AvlNode* x = t.first(); x; x = LineTree::next(x), n++) LF.print_wline(LF.stringifynum(n) + " [" + x->author + "] " + x->text);
     }
 
     // ---------------------------------------------------------------- fork / common
@@ -971,7 +971,7 @@ public:
                 Operation& o = c->ops.get(i);                 // iterated with get(i), never popped
                 if (o.type == OP_INS) {
                     if (work.find(o.id)) { nSkip++; continue; }
-                    unsigned long long anchorUsed = o.anchor; LNode* a = 0;
+                    unsigned long long anchorUsed = o.anchor; AvlNode* a = 0;
                     if (o.anchor) {
                         a = work.find(o.anchor);
                         if (!a) {
@@ -979,13 +979,13 @@ public:
                             LF.print_wline("note: " + LF.lid(o.id) + " appended at the end because its anchor " + LF.lid(o.anchor) + " no longer exists");
                         }
                     }
-                    LNode* nn = work.insertAfter(a, o.id, o.newText, o.currentauthor);
+                    AvlNode* nn = work.insertAfter(a, o.id, o.newText, o.currentauthor);
                     Operation r; r.type = OP_INS; r.id = o.id; r.anchor = anchorUsed; r.newText = o.newText; r.currentauthor = o.currentauthor;
                     applied.push(r); nApp++;
                     warnText(work.rank(nn), o.newText);
                 }
                 else if (o.type == OP_DEL) {
-                    LNode* n = work.find(o.id);
+                    AvlNode* n = work.find(o.id);
                     if (!n) { nSkip++; continue; }
                     if (touched.find(o.id)) {
                         int ch = resolveConflict(o.id, "delete vs edit", "\"" + n->text + "\"", "(deleted)", dec);
@@ -999,7 +999,7 @@ public:
                     applied.push(r); nApp++;
                 }
                 else {
-                    LNode* n = work.find(o.id);
+                    AvlNode* n = work.find(o.id);
                     if (n && n->text == o.newText) { nSkip++; continue; }
                     Touch* tc = touched.find(o.id);
                     if (!n) {
@@ -1007,9 +1007,9 @@ public:
                         int ch = resolveConflict(o.id, "edit vs delete", "(deleted)", "\"" + o.newText + "\"", dec);
                         if (ch == 2) { aborted = true; break; }
                         if (ch == 0) { nKept++; continue; }
-                        LNode* a = 0;                  // take: re-insert after the DeleteLine's prevLineID
+                        AvlNode* a = 0;                  // take: re-insert after the DeleteLine's prevLineID
                         if (tc->prev) { a = work.find(tc->prev); if (!a) a = work.last(); }
-                        LNode* nn = work.insertAfter(a, o.id, o.newText, o.currentauthor);
+                        AvlNode* nn = work.insertAfter(a, o.id, o.newText, o.currentauthor);
                         Operation r; r.type = OP_INS; r.id = o.id; r.anchor = a ? a->id : 0; r.newText = o.newText; r.currentauthor = o.currentauthor;
                         applied.push(r); nApp++;
                         warnText(work.rank(nn), o.newText);
@@ -1216,7 +1216,7 @@ public:
         }
     }
     void rebuildGraph(Doc* d) {                    // rescans saved text (= working text when nothing is staged)
-        for (LNode* x = d->tree.first(); x; x = LineTree::next(x))
+        for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x))
             for (int k = 0; k < 2; k++) {
                 DynamicArray<std::string> r;
                 scanRefs(x->text, k, r);
@@ -1300,7 +1300,7 @@ public:
             if (!dp || (*dp)->inBin) continue;
             Doc* d = *dp;
             if (!prefix && !d->head->bloom->test(w)) continue;
-            LNode* n = d->tree.find(ps[i].line);
+            AvlNode* n = d->tree.find(ps[i].line);
             if (!n) continue;                                            // e.g. a staged deletion
             out.push(dispName(d) + ":" + LF.stringifynum(d->tree.rank(n)) + " [" + n->author + "] " + n->text);
             matches++;
@@ -1365,7 +1365,7 @@ public:
             Doc* d = docs[i];
             if (d->inBin) continue;
             DynamicArray<std::string> all, tk;
-            for (LNode* x = d->tree.first(); x; x = LineTree::next(x)) {
+            for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x)) {
                 tokenize(x->text, tk);
                 for (int j = 0; j < tk.size(); j++) all.push(tk[j]);
             }
@@ -1577,7 +1577,7 @@ public:
         for (int i = 0; i < docs.size(); i++) {
             Doc* d = docs[i];
             DynamicArray<std::string> tk;
-            for (LNode* x = sv[i]->first(); x; x = LineTree::next(x)) {
+            for (AvlNode* x = sv[i]->first(); x; x = LineTree::next(x)) {
                 distinctTok(x->text, tk);
                 for (int j = 0; j < tk.size(); j++) {
                     const DynamicArray<Posting>* L = index.get(tk[j]);
@@ -1594,7 +1594,7 @@ public:
                     int di = -1;
                     for (int q = 0; q < docs.size(); q++) if (docs[q]->id == p.file) di = q;
                     if (di < 0) return fail("index-doc", "posting of '" + l->keys[i] + "' names a deleted document F" + LF.stringifynum(p.file));
-                    LNode* n = sv[di]->find(p.line);
+                    AvlNode* n = sv[di]->find(p.line);
                     if (!n) return fail("index-line", "posting of '" + l->keys[i] + "' names " + LF.lid(p.line) + " which is not in " + docs[di]->node->name);
                     DynamicArray<std::string> tk; distinctTok(n->text, tk);
                     if (!hasTok(tk, l->keys[i])) return fail("index-token", LF.lid(p.line) + " does not contain '" + l->keys[i] + "'");
@@ -1603,7 +1603,7 @@ public:
         for (int i = 0; i < docs.size(); i++) {
             if (docs[i]->inBin) continue;
             DynamicArray<std::string> tk;
-            for (LNode* x = sv[i]->first(); x; x = LineTree::next(x)) {
+            for (AvlNode* x = sv[i]->first(); x; x = LineTree::next(x)) {
                 tokenize(x->text, tk);
                 for (int j = 0; j < tk.size(); j++)
                     if (!docs[i]->head->bloom->test(tk[j])) return fail("bloom-false-negative", docs[i]->node->name + " head filter misses '" + tk[j] + "'");
@@ -1618,7 +1618,7 @@ public:
                     continue;
                 }
                 DynamicArray<Delta> ex;
-                for (LNode* x = sv[i]->first(); x; x = LineTree::next(x)) textDeltas(d, x->text, 1, ex);
+                for (AvlNode* x = sv[i]->first(); x; x = LineTree::next(x)) textDeltas(d, x->text, 1, ex);
                 int entries = 0;
                 for (int j = 0; j < ex.size(); j++) {
                     if (ex[j].k != k) continue;
