@@ -14,12 +14,12 @@ int main(int argc, char** argv) {
         if (argc > 1) {
             FileInput f(argv[1]);
             if (!f.ok) { cout << "error: cannot open " << argv[1] << "\n"; rc = 1; }
-            else { e.runLoop(f); if (e.checkOn) e.finishCheck(); }
+            else { e.run(f); if (e.isOn()) e.finishCheck(); }
         } else {
             TerminalInput si;
-            e.runLoop(si);
+            e.run(si);
         }
-        if (e.halted) rc = 2;
+        if (e.isHalted()) rc = 2;
     }                                           // everything is freed here
     unsigned long live = trk::made - trk::freed;
     cout << "allocations: " << trk::made << " made, " << trk::freed << " freed, " << live << " live\n";
