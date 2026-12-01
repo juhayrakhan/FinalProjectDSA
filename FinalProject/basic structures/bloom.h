@@ -3,23 +3,27 @@
 #pragma once
 #include "hash.h"
 
+
 struct Bloom {
     unsigned int m, k;
     unsigned char* bits;
     Bloom(unsigned int mm, unsigned int kk) : m(mm), k(kk) {
-        int nb = ((m + 7) / 8);
-        bits = new unsigned char[nb];
-        for (int i = 0; i < nb; i++) bits[i] = 0;
+        int num = ((m + 7) / 8);
+        bits = new unsigned char[num];
+        for (int i = 0; i < num; i++) bits[i] = 0;
     }
-    ~Bloom() { delete[] bits; }
-    void add(const std::string& t) {
+    ~Bloom()
+    {
+ delete[] bits;
+    }
+    void add(const string& t) {
         unsigned int h1 = fnv1a(t), h2 = djb2(t) | 1u;
         for (unsigned int i = 0; i < k; i++) {
             unsigned long long p = ((unsigned long long)h1 + (unsigned long long)i * h2) % m;
             bits[p >> 3] = (unsigned char)(bits[p >> 3] | (1u << (p & 7)));
         }
     }
-    bool test(const std::string& t) const {          // O(k)
+    bool test(const string& t) const {          // O(k)
         unsigned int h1 = fnv1a(t), h2 = djb2(t) | 1u;
         for (unsigned int i = 0; i < k; i++) {
             unsigned long long p = ((unsigned long long)h1 + (unsigned long long)i * h2) % m;
