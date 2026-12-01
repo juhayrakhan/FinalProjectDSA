@@ -6,9 +6,8 @@
 #include "dynamicarray.h"
 
 // Order m is a compile-time constant (>= 3). Fuzz runs construct the tree with order 3.
-constexpr int BP_ORDER = 4;
-static_assert(BP_ORDER >= 3, "B+ tree order must be at least 3");
-constexpr int BP_FUZZ_ORDER = 3;
+const int BP_ORDER = 4;
+const int BP_FUZZ_ORDER = 3;
 
 struct Posting { unsigned int file; unsigned long long line; };
 inline int cmpPost(const Posting& a, const Posting& b) {
@@ -16,11 +15,11 @@ inline int cmpPost(const Posting& a, const Posting& b) {
     if (a.line != b.line) return a.line < b.line ? -1 : 1;
     return 0;
 }
-struct KP { std::string key; Posting p; };
+struct KP { string key; Posting p; };
 
 struct BNode {
     bool leaf; int nk;
-    std::string* keys;
+    string* keys;
     BNode** ch;                  // internal only
     DynamicArray<Posting>** post;       // leaf only (one list per key)
     BNode* next;                 // leaf link
@@ -28,7 +27,7 @@ struct BNode {
 
 struct BPlus {
     int m; BNode* root;
-    struct Split { bool did; std::string key; BNode* right; };
+    struct Split { bool did; string key; BNode* right; };
 
     BPlus(int order) : m(order), root(0) {}
     ~BPlus() { freeRec(root); }
@@ -37,23 +36,38 @@ struct BPlus {
     int minCh() const { return (m + 1) / 2; }      // ceil(m/2)
 
     BNode* mk(bool leaf) {
-        BNode* n = new BNode;
+        BNode* n = allocate<BNode>();
         n->leaf = leaf; n->nk = 0; n->next = 0; n->ch = 0; n->post = 0;
-        n->keys = new std::string[m + 2];
-        if (leaf) { n->post = new DynamicArray<Posting>*[m + 2]; for (int i = 0; i < m + 2; i++) n->post[i] = 0; }
-        else { n->ch = new BNode*[m + 3]; for (int i = 0; i < m + 3; i++) n->ch[i] = 0; }
+        n->keys = allocate<string>(m + 2);
+        if (leaf) {
+            n->post =allocate <DynamicArray<Posting>*>(m + 2);
+            for (int i = 0; i < m + 2; i++) n->post[i] = 0;
+        }
+        else {
+            n->ch = allocate<BNode*>(m + 3);
+            for (int i = 0; i < m + 3; i++)
+                n->ch[i] = 0;
+        }
         return n;
     }
-    void freeNode(BNode* n) { delete[] n->keys; delete[] n->ch; delete[] n->post; delete n; }
+    void freeNode(BNode* n) {
+        deallocate(n->keys, m + 2);
+        if (n->ch)   deallocate(n->ch, m + 3);
+        if (n->post) deallocate(n->post, m + 2);
+        deallocate(n);
+    }
     void freeRec(BNode* n) {
         if (!n) return;
-        if (n->leaf) { for (int i = 0; i < n->nk; i++) delete n->post[i]; }
+        if (n->leaf) {
+            for (int i = 0; i < n->nk; i++)
+                deallocate(n->post[i]);
+        }
         else { for (int i = 0; i <= n->nk; i++) freeRec(n->ch[i]); }
         freeNode(n);
     }
 
     // ---------------------------------------------------------------- search
-    BNode* leafFor(const std::string& key) const {
+    BNode* leafFor(const string& key) const {
         BNode* n = root;
         while (n && !n->leaf) {
             int i = 0;
@@ -62,7 +76,7 @@ struct BPlus {
         }
         return n;
     }
-    const DynamicArray<Posting>* get(const std::string& key) const {
+    const DynamicArray<Posting>* get(const string& key) const {
         BNode* l = leafFor(key);
         if (!l) return 0;
         for (int i = 0; i < l->nk; i++) if (l->keys[i] == key) return l->post[i];
@@ -71,7 +85,7 @@ struct BPlus {
     BNode* firstLeaf() const { BNode* n = root; while (n && !n->leaf) n = n->ch[0]; return n; }
 
     // ---------------------------------------------------------------- insert
-    void insert(const std::string& key, const Posting& p) {
+    void insert(const string& key, const Posting& p) {
         if (!root) root = mk(true);
         Split s = ins(root, key, p);
         if (s.did) {
@@ -80,7 +94,7 @@ struct BPlus {
             root = r;
         }
     }
-    Split ins(BNode* n, const std::string& key, const Posting& p) {
+    Split ins(BNode* n, const string& key, const Posting& p) {
         Split res; res.did = false; res.right = 0;
         if (n->leaf) {
             int i = 0;
@@ -95,7 +109,7 @@ struct BPlus {
             }
             for (int j = n->nk; j > i; j--) { n->keys[j] = n->keys[j - 1]; n->post[j] = n->post[j - 1]; }
             n->keys[i] = key;
-            n->post[i] = new DynamicArray<Posting>;
+            n->post[i] = allocate<DynamicArray<Posting>>();
             n->post[i]->push(p);
             n->nk++;
             if (n->nk >= m) {                          // overflow: split, copy first key up
@@ -129,13 +143,13 @@ struct BPlus {
     }
 
     // ---------------------------------------------------------------- delete
-    void remove(const std::string& key, const Posting& p) {
+    void remove(const string& key, const Posting& p) {
         if (!root) return;
         rem(root, key, p);
         if (root->leaf && root->nk == 0) { freeNode(root); root = 0; }
         else if (!root->leaf && root->nk == 0) { BNode* c = root->ch[0]; freeNode(root); root = c; }
     }
-    void rem(BNode* n, const std::string& key, const Posting& p) {
+    void rem(BNode* n, const string& key, const Posting& p) {
         if (n->leaf) {
             int i = 0;
             while (i < n->nk && n->keys[i] < key) i++;
@@ -146,7 +160,7 @@ struct BPlus {
             if (j >= L.size()) return;
             L.removeAt(j);
             if (L.empty()) {
-                delete n->post[i];
+                deallocate(n->post[i]);
                 for (int q = i + 1; q < n->nk; q++) { n->keys[q - 1] = n->keys[q]; n->post[q - 1] = n->post[q]; }
                 n->nk--;
             }
@@ -223,13 +237,13 @@ struct BPlus {
     }
 
     // ---------------------------------------------------------------- range scan / bulk
-    static bool startsWith(const std::string& k, const std::string& pre) {
+    static bool startsWith(const string& k, const string& pre) {
         if (len(k) < len(pre)) return false;
         for (int i = 0; i < len(pre); i++) if (k[i] != pre[i]) return false;
         return true;
     }
     // appends every posting of every key that starts with `pre` (walks the leaf links)
-    void scanPrefix(const std::string& pre, DynamicArray<Posting>& out) const {
+    void scanPrefix(const string& pre, DynamicArray<Posting>& out) const {
         BNode* l = leafFor(pre);
         int pos = 0;
         if (l) while (pos < l->nk && l->keys[pos] < pre) pos++;
@@ -249,7 +263,8 @@ struct BPlus {
     }
     void purgeFile(unsigned int file) {
         DynamicArray<KP> v; collectFile(file, v);
-        for (int i = 0; i < v.size(); i++) remove(v[i].key, v[i].p);
+        for (int i = 0; i < v.size(); i++)
+            remove(v[i].key, v[i].p);
     }
     void copyFile(unsigned int from, unsigned int to) {
         DynamicArray<KP> v; collectFile(from, v);
@@ -257,7 +272,7 @@ struct BPlus {
     }
 
     // ---------------------------------------------------------------- invariants
-    bool verify(std::string& why) const {
+    bool verify(string& why) const {
         if (!root) return true;
         DynamicArray<BNode*> leaves; int depth = -1;
         if (!vrec(root, 0, depth, 0, 0, leaves, why)) return false;
@@ -266,7 +281,7 @@ struct BPlus {
         if (leaves.size() && leaves[leaves.size() - 1]->next) { why = "last leaf has a next link"; return false; }
         return true;
     }
-    bool vrec(BNode* n, int d, int& depth, const std::string* lo, const std::string* hi, DynamicArray<BNode*>& leaves, std::string& why) const {
+    bool vrec(BNode* n, int d, int& depth, const string* lo, const string* hi, DynamicArray<BNode*>& leaves, string& why) const {
         bool isRoot = (n == root);
         for (int i = 0; i < n->nk; i++) {
             if (i && !(n->keys[i - 1] < n->keys[i])) { why = "keys out of order in a node"; return false; }
@@ -291,8 +306,8 @@ struct BPlus {
         if (!isRoot && n->nk + 1 < minCh()) { why = "internal node underfull"; return false; }
         if (isRoot && n->nk < 1) { why = "internal root with a single child"; return false; }
         for (int i = 0; i <= n->nk; i++) {
-            const std::string* l2 = i > 0 ? &n->keys[i - 1] : lo;
-            const std::string* h2 = i < n->nk ? &n->keys[i] : hi;
+            const string* l2 = i > 0 ? &n->keys[i - 1] : lo;
+            const string* h2 = i < n->nk ? &n->keys[i] : hi;
             if (!vrec(n->ch[i], d + 1, depth, l2, h2, leaves, why)) return false;
         }
         return true;

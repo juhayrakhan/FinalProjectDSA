@@ -25,6 +25,18 @@ int main(int argc, char** argv) {
     cout << "allocations: " << trk::made << " made, " << trk::freed << " freed, " << live << " live\n";
     if (live != 0) { cout << "LEAK: " << live << " live allocations\n"; return 1; }
     return rc;
+
+    // all public funcs
+    Engine e2(BP_ORDER,false);
+    e2.currentDoc();
+    //e2.execute();
+    e2.finishCheck();
+    e2.getCheckCount();
+    e2.isHalted();
+    e2.isOn();
+    //e2.run();
+    e2.~Engine();
+
 }
 
 

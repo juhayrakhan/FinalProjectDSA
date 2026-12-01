@@ -3,7 +3,7 @@
 using namespace std;
 
 // ---------------------------------------------------------------- Hashing
-inline unsigned int fnv1a(const std::string& s) {
+inline unsigned int fnv1a(const string& s) {
 	unsigned int h = 2166136261u;
 	for (int i = 0; i < s.size(); i++)
 	{ 
@@ -19,7 +19,7 @@ inline unsigned int djb2(const string& s) {
 	return h;
 }
 struct HId { unsigned int operator()(unsigned long long k) const { return (unsigned int)((k * 2654435761ULL) & 0xFFFFFFFFULL); } };
-struct HStr { unsigned int operator()(const std::string& s) const { return fnv1a(s); } };
+struct HStr { unsigned int operator()(const string& s) const { return fnv1a(s); } };
 
 
 template <class K, class V, class H>
@@ -32,17 +32,20 @@ struct HashMap {
 	H h;
 	HashMap() : nb(8), count(0) 
 	{ 
-		b = new Node * [nb];
+		b = allocate<Node*>(nb);
 	for (int i = 0; i < nb; i++) b[i] = 0;
 	}
-	~HashMap() { clear(); delete[] b; }
+	~HashMap() {
+		clear();
+		deallocate(b, 2);
+	}
 	void clear() {
 		for (int i = 0; i < nb; i++) {
 			Node* x = b[i];
 			while (x) 
 			{ 
 				Node* y = x->next;
-			delete x;
+			deallocate(x);
 			x = y;
 			}
 			b[i] = 0;
@@ -64,7 +67,7 @@ struct HashMap {
 			}
 			pp = &(*pp)->next;
 		}
-		Node* nd = new Node;
+		Node* nd = allocate<Node>();
 		nd->key = k; 
 		nd->val = v;
 		nd->next = 0;
@@ -77,14 +80,20 @@ struct HashMap {
 	bool erase(const K& k) {
 		Node** pp = &b[h(k) % (unsigned int)nb];
 		while (*pp) {
-			if ((*pp)->key == k) { Node* d = *pp; *pp = d->next; delete d; count--; return true; }
+			if ((*pp)->key == k) {
+				Node* d = *pp;
+				*pp = d->next;
+				deallocate(d);
+				count--;
+				return true;
+			}
 			pp = &(*pp)->next;
 		}
 		return false;
 	}
 	void rehash() {
 		int nb2 = nb * 2;
-		Node** nbk = new Node * [nb2];
+		Node** nbk = allocate<Node*>(nb2);
 		for (int i = 0; i < nb2; i++) nbk[i] = 0;
 		for (int i = 0; i < nb; i++) {
 			Node* x = b[i];
@@ -97,7 +106,7 @@ struct HashMap {
 				x = nx;
 			}
 		}
-		delete[] b; 
+		deallocate(b, 2);
 		b = nbk;
 		nb = nb2;
 	

@@ -1,23 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <ClInclude Include="FinalProject\tracker.h" />
     <ClInclude Include="FinalProject\core\engine.h">
-      <Filter>core</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\core\part_doc.h">
-      <Filter>core</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\core\part_explorer.h">
-      <Filter>core</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\core\part_history.h">
-      <Filter>core</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\core\part_search.h">
-      <Filter>core</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\core\part_tools.h">
       <Filter>core</Filter>
     </ClInclude>
     <ClInclude Include="FinalProject\basic structures\avl.h">
@@ -56,17 +40,14 @@
     <ClInclude Include="FinalProject\core\enginedata.h">
       <Filter>core</Filter>
     </ClInclude>
+    <ClInclude Include="FinalProject\tracker.h">
+      <Filter>basicstructures</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FinalProject\main.cpp" />
-    <ClCompile Include="FinalProject\core\part_core.cpp">
-      <Filter>core</Filter>
-    </ClCompile>
     <ClCompile Include="FinalProject\basic structures\utilityfuncs.cpp">
       <Filter>basicstructures</Filter>
-    </ClCompile>
-    <ClCompile Include="FinalProject\core\tokenisehelp.cpp">
-      <Filter>core</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

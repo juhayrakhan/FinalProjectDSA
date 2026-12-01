@@ -36,7 +36,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FinalProject\basic structures\utilityfuncs.cpp" />
-    <ClCompile Include="FinalProject\core\tokenisehelp.cpp" />
     <ClCompile Include="FinalProject\main.cpp" />
   </ItemGroup>
   <ItemGroup>

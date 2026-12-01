@@ -15,8 +15,8 @@ const int OP_INS = 0, OP_DEL = 1, OP_EDIT = 2;
 struct Operation {
 	int type;
 	unsigned long long id, anchor;
-	std::string oldText, newText;
-	std::string originalauthor, currentauthor;
+	string oldText, newText;
+	string originalauthor, currentauthor;
 	Operation() : type(0), id(0), anchor(0) {}
 };
 
@@ -29,13 +29,13 @@ struct CommitNode {
 	int refs;                 // child commits + document heads
 	int markA, markB, chk;    // traversal stamps / checker scratch
 	CommitNode() : num(0), p1(0), p2(0), tick(0), depth(0), bloom(0), refs(0), markA(0), markB(0), chk(0) {}
-	~CommitNode() { NoArgument<Bloom>::deallocate(bloom); }
+	~CommitNode() { deallocate(bloom); }
 };
 
 struct Doc;
 
 struct FileNode {                // explorer (N-ary tree) node
-	std::string name, path;
+	string name, path;
 	bool file, starred;
 	FileNode* parent;
 	DynamicArray<FileNode*> child;
@@ -44,7 +44,7 @@ struct FileNode {                // explorer (N-ary tree) node
 };
 
 struct Edge { unsigned int other; int count; };
-struct Unres { std::string path; int count; };
+struct Unres { string path; int count; };
 
 struct Doc {
 	unsigned int id; FileNode* node;
@@ -59,21 +59,21 @@ struct Doc {
 	Doc() : id(0), node(0), head(0), lastMod(0), inBin(false), visit(0), par(0), expanding(false) {}
 };
 
-struct BinItem { int num; FileNode* node; std::string origParent; std::string origName; };
-struct Delta { int k; std::string path; int d; };
+struct BinItem { int num; FileNode* node; string origParent; string origName; };
+struct Delta { int k; string path; int d; };
 
 // kind 1 = edited, 2 = deleted on the target
 struct Touch { int kind; unsigned long long prev; };
 
 class Input {
 public: // source of command lines (keyboard, script, fuzzer answers)
-	virtual bool line(std::string& out) = 0;
+	virtual bool line(string& out) = 0;
 	virtual bool isScript() = 0;
 	virtual ~Input() {}
 };
 class TerminalInput : public Input {
 public:
-	bool line(std::string& out) {
+	bool line(string& out) {
 		if (!getline(cin, out)) return false;
 		if (!out.empty() && out[out.size() - 1] == '\r') out.erase(out.size() - 1);
 		return true;
@@ -83,8 +83,8 @@ public:
 class FileInput : public Input {
 public:
 	ifstream f; bool ok;
-	FileInput(const std::string& path) : f(path.c_str()) { ok = f.is_open(); }
-	bool line(std::string& out) {
+	FileInput(const string& path) : f(path.c_str()) { ok = f.is_open(); }
+	bool line(string& out) {
 		if (!getline(f, out)) return false;
 		if (!out.empty() && out[out.size() - 1] == '\r') out.erase(out.size() - 1);
 		return true;

@@ -1,4 +1,5 @@
 #pragma once
+#include "../tracker.h"
 #include "utilityfuncs.h"
 using namespace std;
 
@@ -6,11 +7,14 @@ template <class X>
 class DynamicArray {
 	void doublesize() {
 		if (count != cap) return;
-		if (!cap) cap = 1;
+		int oldcap = cap;
+		if (cap<=0) cap = 1;
 		else cap *= 2;
-		X* arr2 = new X[cap];
-		for (int i = 0; i < count; i++) arr2[i] = arr[i];
-		delete[] arr; arr = arr2;
+		X* arr2 = allocate<X>(cap);
+		for (int i = 0; i < count; i++)
+			arr2[i] = arr[i];
+		deallocate(arr, oldcap);
+		arr = arr2;
 	}
 public:
 	X* arr; int count; int cap;
@@ -32,7 +36,7 @@ public:
 	X pop() { return arr[--count]; }
 
 	void clear() { count = 0; }
-	~DynamicArray() { clear(); delete[] arr; arr = nullptr; }
+	~DynamicArray() { clear(); deallocate(arr,cap); arr = nullptr; }
 
 	void removeAt(int i) {
 		for (int j = i + 1; j < count; j++) 

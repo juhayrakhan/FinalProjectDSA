@@ -19,8 +19,8 @@ void msortRec(X* arr, X* x, int lo, int hi, C lf) {
 template <class X, class C>
 void stableSort(DynamicArray<X>& v, C lf) {
 	if (v.size() < 2) return;
-	X* tmp = new X[v.size()];
+	X* tmp = allocate<X>(v.size());
 	msortRec(v.arr, tmp, 0, v.size(), lf);
-	delete[] tmp;
+	deallocate(tmp, 2);
 }
 
