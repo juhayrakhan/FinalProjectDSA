@@ -3,18 +3,18 @@
 using namespace std;
 
 // ---------------------------------------------------------------- Hashing
-inline unsigned int fnv1a(const std::string& s) {
+inline unsigned int fnv1a(const string& s) {
 	unsigned int h = 2166136261u;
 	for (int i = 0; i < s.size(); i++) { h ^= (unsigned char)s[i]; h *= 16777619u; }
 	return h;
 }
-inline unsigned int djb2(const std::string& s) {
+inline unsigned int djb2(const string& s) {
 	unsigned int h = 5381u;
 	for (int i = 0; i < s.size(); i++) h = h * 33u + (unsigned char)s[i];
 	return h;
 }
 struct HId { unsigned int operator()(unsigned long long k) const { return (unsigned int)((k * 2654435761ULL) & 0xFFFFFFFFULL); } };
-struct HStr { unsigned int operator()(const std::string& s) const { return fnv1a(s); } };
+struct HStr { unsigned int operator()(const string& s) const { return fnv1a(s); } };
 
 
 
