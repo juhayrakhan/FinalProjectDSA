@@ -6,35 +6,26 @@
 #include <string>
 using namespace std;
 
-void cmdFuzz(const string& ss, const string& cs);
+void cmdFuzz(const std::string& ss, const std::string& cs);
 
 struct LogFuncs {
-    bool& quiet;  /// legacy for engine
-
+    bool& quiet;
     // ---------------------------------------------------------------- output helpers
-<<<<<<< HEAD
-    void printt(const std::string& s) { if (!quiet) cout <<s<<"\033[0;0m"; }
-=======
-    void printt(const string& s) { if (!quiet) cout << s; }
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
+    void printt(const std::string& s) { if (!quiet) cout << s; }
 
-    void print_wline(const string& s) { if (!quiet) cout << s << "\n"; }
+    void print_wline(const std::string& s) { if (!quiet) cout << s << "\n"; }
 
-<<<<<<< HEAD
-    void printerr(const std::string& s) { print_wline("\033[38;5;212mMENU ERROR HEY: " + s +"\033[0;0m"); }
-=======
-    void printerr(const string& s) { print_wline("error: " + s); }
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
+    void printerr(const std::string& s) { print_wline("error: " + s); }
 
-    void usage(const string& s) { printerr("usage: " + s); }
+    void usage(const std::string& s) { printerr("usage: " + s); }
 
-    string stringifynum(long v) { return to_string(v); }
+    std::string stringifynum(long v) { return to_string(v); }
 
-    string plural(long n, const char* w) { return to_string(n) + " " + w + (n == 1 ? "" : "s"); }
+    std::string plural(long n, const char* w) { return to_string(n) + " " + w + (n == 1 ? "" : "s"); }
 
-    string lid(unsigned long long v) { return "L" + to_string(v); }
+    std::string lid(unsigned long long v) { return "L" + to_string(v); }
 
-    string cid(unsigned int v) { return "c" + to_string(v); }
+    std::string cid(unsigned int v) { return "c" + to_string(v); }
 };
 
 struct FuzzIn;
@@ -44,14 +35,14 @@ public:
 	int tick; unsigned long long nextLine; unsigned int nextFile, nextCommit;
 	int binCtr, stampCtr, visitCtr;
 	FileNode* root; FileNode* cwd; Doc* cur;
-	HashMap<string, FileNode*, HStr> paths;          // absolute path -> node (live nodes only)
+	HashMap<std::string, FileNode*, HStr> paths;          // absolute path -> node (live nodes only)
 	HashMap<unsigned long long, Doc*, HId> docById;           // FileID -> document
 	HashMap<unsigned long long, CommitNode*, HId> commits;        // CommitID -> commit
 	DynamicArray<Doc*> docs;                          // every document not yet permanently deleted, FileID order
 	DynamicArray<BinItem*> bin;
 	BPlus index;
 	CountingBloom bl;
-	HashMap<string, char, HStr> blocked;          // exact set behind the counting filter
+	HashMap<std::string, char, HStr> blocked;          // exact set behind the counting filter
 	long avoided;
 	Input* in; bool script, checkOn, halted, exiting;
 	long checkCount; unsigned int bloomM, bloomK;
@@ -85,14 +76,14 @@ public:
     /// core.h start
     
     // ---------------------------------------------------------------- breadcrumb (Section 5.2.2)
-    string crumb() {
-        DynamicArray<string> rev;
+    std::string crumb() {
+        DynamicArray<std::string> rev;
         for (FileNode* n = cwd; n != root; n = n->parent) rev.push(n->name);
-        DynamicArray<string> seg;
+        DynamicArray<std::string> seg;
         seg.push("root");
         for (int i = rev.size() - 1; i >= 0; i--) seg.push(rev[i]);
         if (cur) seg.push(cur->node->name);
-        string full;
+        std::string full;
         for (int i = 0; i < seg.size(); i++) { if (i) full += " > "; full += seg[i]; }
         if (len(full) <= 40) return full;
         // "root > ... > " is 13 characters; keep as many trailing segments as still fit in 40
@@ -102,18 +93,14 @@ public:
             for (int i = seg.size() - k; i < seg.size(); i++) { if (i > seg.size() - k) L += 3; L += len(seg[i]); }
             if (13 + L <= 40) best = k; else break;
         }
-<<<<<<< HEAD
-        std::string r = "\033[0;213mroot > ... > ";
-=======
-        string r = "root > ... > ";
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
+        std::string r = "root > ... > ";
         for (int i = seg.size() - best; i < seg.size(); i++) { if (i > seg.size() - best) r += " > "; r += seg[i]; }
         return r;
     }
 
     // ---------------------------------------------------------------- command line parsing
     // words are split on blanks; a word that starts with '"' begins the quoted tail
-    void split(const string& s, DynamicArray<string>& t, string& tail) {
+    void split(const std::string& s, DynamicArray<std::string>& t, std::string& tail) {
         int i = 0, n = len(s);
         while (i < n) {
             while (i < n && (s[i] == ' ' || s[i] == '\t' || s[i] == '\r')) i++;
@@ -131,9 +118,9 @@ public:
     }
 
     // 0 ok, 1 not inside double quotes, 2 longer than 200 characters
-    int parseQuoted(const string& tail, string& out) {
+    int parseQuoted(const std::string& tail, std::string& out) {
         if (tail.empty() || tail[0] != '"') return 1;
-        string r; int i = 1; bool closed = false;
+        std::string r; int i = 1; bool closed = false;
         while (i < len(tail)) {
             char c = tail[i];
             if (c == '\\' && i + 1 < len(tail) && tail[i + 1] == '"') { r += '"'; i += 2; continue; }
@@ -146,7 +133,7 @@ public:
         return 0;
     }
 
-    bool textArg(const string& tail, string& out) {
+    bool textArg(const std::string& tail, std::string& out) {
         int r = parseQuoted(tail, out);
         if (r == 1) { LF.printerr("text must be inside double quotes"); return false; }
         if (r == 2) { LF.printerr("line text is longer than 200 characters"); return false; }
@@ -154,36 +141,36 @@ public:
     }
 
     // ---------------------------------------------------------------- dispatch
-    void exec(const string& line) {
+    void exec(const std::string& line) {
         tick++;                                   // now(): one tick per command line
         bool wasOn = checkOn;
-        DynamicArray<string> t; string tail;
+        DynamicArray<std::string> t; std::string tail;
         split(line, t, tail);
         bool isCheckCmd = false;
         if (t.size() == 0) {
             if (!tail.empty()) LF.printerr("unknown command \"" + tail + "\"");
         }
         else {
-            const string& c = t[0];
+            const std::string& c = t[0];
             int na = t.size() - 1 + (tail.empty() ? 0 : 1);
             if (c == "check") isCheckCmd = true;
             if (c == "exit") isCheckCmd = true;
             if (c == "pwd") { if (na) LF.usage("pwd"); else LF.print_wline(cwd->path); }
             else if (c == "cd") { if (na != 1 || !tail.empty()) LF.usage("cd <path>"); else cmdCd(t[1]); }
-            else if (c == "ls") { if (!tail.empty()) LF.usage("ls [name|modified|size|ext] [asc|desc]"); else cmdLgetSize(t); }
+            else if (c == "ls") { if (!tail.empty()) LF.usage("ls [name|modified|size|ext] [asc|desc]"); else cmdLs(t); }
             else if (c == "mkdir") { if (na != 1 || !tail.empty()) LF.usage("mkdir <name>"); else cmdMkdir(t[1]); }
             else if (c == "new") { if (na != 1 || !tail.empty()) LF.usage("new <name>"); else cmdNew(t[1]); }
             else if (c == "open") { if (na != 1 || !tail.empty()) LF.usage("open <name>"); else cmdOpen(t[1]); }
             else if (c == "star") { if (na != 1 || !tail.empty()) LF.usage("star <name>"); else cmdStar(t[1], true); }
             else if (c == "unstar") { if (na != 1 || !tail.empty()) LF.usage("unstar <name>"); else cmdStar(t[1], false); }
-            else if (c == "props") { if (na != 1 || !tail.empty()) LF.usage("props <name>"); else cmdPropgetSize(t[1]); }
+            else if (c == "props") { if (na != 1 || !tail.empty()) LF.usage("props <name>"); else cmdProps(t[1]); }
             else if (c == "rm") { if (na != 1 || !tail.empty()) LF.usage("rm <name>"); else cmdRm(t[1]); }
             else if (c == "bin") { if (na) LF.usage("bin"); else cmdBin(); }
             else if (c == "restore") { if (na != 1 || !tail.empty()) LF.usage("restore <n>"); else cmdRestore(t[1]); }
             else if (c == "emptybin") { if (na) LF.usage("emptybin"); else cmdEmptyBin(); }
-            else if (c == "as") cmdAgetSize(t, tail);
+            else if (c == "as") cmdAs(t, tail);
             else if (c == "show") { if (na) LF.usage("show"); else cmdShow(); }
-            else if (c == "authors") { if (na) LF.usage("authors"); else cmdAuthorgetSize(); }
+            else if (c == "authors") { if (na) LF.usage("authors"); else cmdAuthors(); }
             else if (c == "save") { if (na) LF.usage("save"); else cmdSave(); }
             else if (c == "discard") { if (na) LF.usage("discard"); else cmdDiscard(); }
             else if (c == "tac") { if (na != 1 || !tail.empty()) LF.usage("tac <name>"); else cmdTac(t[1]); }
@@ -195,11 +182,11 @@ public:
                 if (na != 3 || !tail.empty() || t[2] != "into") LF.usage("merge <incoming> into <current>");
                 else cmdMerge(t[1], t[3]);
             }
-            else if (c == "search") { if (na != 1 || !tail.empty()) LF.usage("search <word> or search <prefix>*"); else cmdSearcgetHeight(t[1]); }
-            else if (c == "backlinks") { if (na) LF.usage("backlinks"); else cmdBacklinkgetSize(); }
+            else if (c == "search") { if (na != 1 || !tail.empty()) LF.usage("search <word> or search <prefix>*"); else cmdSearch(t[1]); }
+            else if (c == "backlinks") { if (na) LF.usage("backlinks"); else cmdBacklinks(); }
             else if (c == "related") { if (na != 1 || !tail.empty()) LF.usage("related <h>"); else cmdRelated(t[1]); }
             else if (c == "broken") { if (na) LF.usage("broken"); else cmdBroken(); }
-            else if (c == "orphans") { if (na) LF.usage("orphans"); else cmdOrphangetSize(); }
+            else if (c == "orphans") { if (na) LF.usage("orphans"); else cmdOrphans(); }
             else if (c == "similar") { if (na < 1 || na > 2 || !tail.empty()) LF.usage("similar <k> [percent]"); else cmdSimilar(t); }
             else if (c == "block") { if (na != 1 || !tail.empty()) LF.usage("block <word>"); else cmdBlock(t[1]); }
             else if (c == "unblock") { if (na != 1 || !tail.empty()) LF.usage("unblock <word>"); else cmdUnblock(t[1]); }
@@ -215,12 +202,12 @@ public:
     }
 
     // reads one merge answer line from the active input source
-    bool readAnswer(string& a) {
+    bool readAnswer(std::string& a) {
         if (!in) return false;
         while (in->line(a)) {
             int s = 0;
             while (s < len(a) && (a[s] == ' ' || a[s] == '\t')) s++;
-            string tr = a.substr(s);
+            std::string tr = a.substr(s);
             while (!tr.empty() && (tr[tr.size() - 1] == ' ' || tr[tr.size() - 1] == '\t')) tr.erase(tr.size() - 1);
             if (script && (tr.empty() || tr[0] == '#')) continue;   // skipped silently, no tick
             a = tr;
@@ -233,7 +220,7 @@ public:
     void runLoop(Input& src) {
         Input* saveIn = in; bool saveScript = script;
         in = &src; script = src.isScript();
-        string line;
+        std::string line;
         while (!exiting && !halted) {
             if (!script) { LF.printt(crumb() + " $ "); if (!quiet) cout.flush(); }
             if (!src.line(line)) { if (!script) LF.print_wline(""); exiting = script ? exiting : true; break; }
@@ -246,7 +233,7 @@ public:
         in = saveIn; script = saveScript;
     }
 
-    void cmdRun(const string& path) {
+    void cmdRun(const std::string& path) {
         FileInput f(path);
         if (!f.ok) { LF.printerr("cannot open file " + path); return; }
         runLoop(f);
@@ -258,7 +245,7 @@ public:
     // part_explorer.h - (included inside struct Engine) folder tree, paths, sorting, recycle bin.
 
 // ---------------------------------------------------------------- names and paths
-    static bool validName(const string& s) {
+    static bool validName(const std::string& s) {
         if (s.empty() || len(s) > 32) return false;
         for (int i = 0; i < len(s); i++) {
             char c = s[i];
@@ -266,39 +253,30 @@ public:
         }
         return true;
     }
-    bool validAuthor(const string& s) {
+    bool validAuthor(const std::string& s) {
         if (s.empty() || len(s) > 16) return false;
         for (int i = 0; i < len(s); i++) if (!isCharacter(s[i])) return false;
         return true;
     }
-<<<<<<< HEAD
-    static std::string joinPatgetHeight(FileNode* par, const std::string& name) { return par->path == "/" ? "/" + name : par->path + "/" + name; }
+    static std::string joinPath(FileNode* par, const std::string& name) { return par->path == "/" ? "/" + name : par->path + "/" + name; }
     static FileNode* findKid(FileNode* par, const std::string& name) {
-=======
-    static string joinPath(FileNode* par, const string& name) { return par->path == "/" ? "/" + name : par->path + "/" + name; }
-    static FileNode* findKid(FileNode* par, const string& name) {
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
         for (int i = 0; i < par->child.size(); i++) if (par->child[i]->name == name) return par->child[i];
         return 0;
     }
-    FileNode* mkNode(FileNode* par, const string& name, bool file) {
+    FileNode* mkNode(FileNode* par, const std::string& name, bool file) {
         FileNode* n = new FileNode;
-        n->name = name; n->file = file; n->parent = par; n->path = joinPatgetHeight(par, name);
+        n->name = name; n->file = file; n->parent = par; n->path = joinPath(par, name);
         par->child.push(n);
         paths.put(n->path, n);
         return n;
     }
     // splits s on '/' into seg; with dots, "." is ignored and ".." pops (false if it leaves the root)
-<<<<<<< HEAD
-    static bool pushSeggetSize(const std::string& s, DynamicArray<std::string>& seg, bool dots) {
-=======
-    static bool pushSegs(const string& s, DynamicArray<string>& seg, bool dots) {
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
+    static bool pushSegs(const std::string& s, DynamicArray<std::string>& seg, bool dots) {
         int i = 0;
         while (i <= len(s)) {
             int j = s.find('/', i);
             if (j < 0) j = len(s);
-            string piece = s.substr(i, j - i);
+            std::string piece = s.substr(i, j - i);
             i = j + 1;
             if (piece.empty() || piece == ".") continue;
             if (piece == ".." && dots) { if (seg.empty()) return false; seg.pop(); continue; }
@@ -306,49 +284,45 @@ public:
         }
         return true;
     }
-    bool norm(const string& p, string& out) {            // absolute normalised path
-        DynamicArray<string> seg;
+    bool norm(const std::string& p, std::string& out) {            // absolute normalised path
+        DynamicArray<std::string> seg;
         bool abs = !p.empty() && p[0] == '/';
-        if (!abs) pushSeggetSize(cwd->path, seg, false);
-        if (!pushSeggetSize(p, seg, true)) return false;
+        if (!abs) pushSegs(cwd->path, seg, false);
+        if (!pushSegs(p, seg, true)) return false;
         out = "";
         for (int i = 0; i < seg.size(); i++) out += "/" + seg[i];
         if (out.empty()) out = "/";
         return true;
     }
-    FileNode* lookup(const string& p) {                  // O(1) expected through the path table
-        string a;
+    FileNode* lookup(const std::string& p) {                  // O(1) expected through the path table
+        std::string a;
         if (!norm(p, a)) return 0;
         FileNode** x = paths.find(a);
         return x ? *x : 0;
     }
-    Doc* docAt(const string& abs) {                   // live document at an absolute path
+    Doc* docAt(const std::string& abs) {                   // live document at an absolute path
         FileNode** x = paths.find(abs);
         return (x && (*x)->file) ? (*x)->doc : 0;
     }
-    Doc* resolveDoc(const string& a) {
+    Doc* resolveDoc(const std::string& a) {
         FileNode* n = lookup(a);
         if (!n) { LF.printerr(a + " does not exist"); return 0; }
         if (!n->file) { LF.printerr(a + " is a folder, not a document"); return 0; }
         return n->doc;
     }
     FileNode* refFolder() { return cur ? cur->node->parent : cwd; }
-    string dispName(Doc* d) {                         // same folder as the current document: name; else absolute path
+    std::string dispName(Doc* d) {                         // same folder as the current document: name; else absolute path
         return d->node->parent == refFolder() ? d->node->name : d->node->path;
     }
-<<<<<<< HEAD
-    std::string dispPatgetHeight(const std::string& abs) {                 // same rule for a path that may not exist
-=======
-    string dispPath(const string& abs) {                 // same rule for a path that may not exist
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
+    std::string dispPath(const std::string& abs) {                 // same rule for a path that may not exist
         int k = abs.rfind('/');
-        string folder = k <= 0 ? string("/") : abs.substr(0, k);
+        std::string folder = k <= 0 ? std::string("/") : abs.substr(0, k);
         return folder == refFolder()->path ? abs.substr(k + 1) : abs;
     }
 
     // ---------------------------------------------------------------- navigation
-    void cmdCd(const string& a) {
-        string ab;
+    void cmdCd(const std::string& a) {
+        std::string ab;
         if (!norm(a, ab)) {
             if (a == ".." && cwd == root) LF.printerr("already at the root");
             else LF.printerr(a + " does not exist");
@@ -364,16 +338,16 @@ public:
         if (docs.size() >= 50) { LF.printerr("limit of 50 documents reached"); return true; }
         return false;
     }
-    bool nameOk(const string& name, FileNode* par) {
+    bool nameOk(const std::string& name, FileNode* par) {
         if (!validName(name)) { LF.printerr("invalid name \"" + name + "\""); return false; }
         if (findKid(par, name)) { LF.printerr(name + " already exists in " + par->path); return false; }
         return true;
     }
-    void cmdMkdir(const string& name) {
+    void cmdMkdir(const std::string& name) {
         if (!nameOk(name, cwd)) return;
         mkNode(cwd, name, false);
     }
-    void cmdNew(const string& name) {
+    void cmdNew(const std::string& name) {
         if (!nameOk(name, cwd)) return;
         if (docLimit()) return;
         FileNode* n = mkNode(cwd, name, true);
@@ -381,42 +355,32 @@ public:
         LF.print_wline("created " + name + " (F" + LF.stringifynum(n->doc->id) + ")");
         healAll();
     }
-    void cmdOpen(const string& a) {
+    void cmdOpen(const std::string& a) {
         Doc* d = resolveDoc(a);
         if (d) cur = d;
     }
 
     // ---------------------------------------------------------------- listing and sorting
-<<<<<<< HEAD
     static std::string extOf(const std::string& n) { int k = n.rfind('.'); return k < 0 ? std::string("") : n.substr(k + 1); }
-    long docBytegetSize(Doc* d) {
-=======
-    static string extOf(const string& n) { int k = n.rfind('.'); return k < 0 ? string("") : n.substr(k + 1); }
     long docBytes(Doc* d) {
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
         long s = 0;
-        for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x)) s += len(x->text) + 1;
+        for (LNode* x = d->tree.first(); x; x = LineTree::next(x)) s += len(x->text) + 1;
         return s;
     }
-    //WHAT IS THIS?
-    long keystringifynum(FileNode* f, int key) { return key == 1 ? (long)f->doc->lastMod : docBytegetSize(f->doc); }
+    long keystringifynum(FileNode* f, int key) { return key == 1 ? (long)f->doc->lastMod : docBytes(f->doc); }
     // three-way compare of two files by key (0 name, 1 modified, 2 size, 3 ext)
     int keyCmp(FileNode* a, FileNode* b, int key) {
         if (key == 0 || key == 3) {
-            string x = toLowercase(key == 0 ? a->name : extOf(a->name)), y = toLowercase(key == 0 ? b->name : extOf(b->name));
+            std::string x = toLowercase(key == 0 ? a->name : extOf(a->name)), y = toLowercase(key == 0 ? b->name : extOf(b->name));
             return x < y ? -1 : (y < x ? 1 : 0);
         }
         long x = keystringifynum(a, key), y = keystringifynum(b, key);
         return x < y ? -1 : (y < x ? 1 : 0);
     }
-<<<<<<< HEAD
-    void cmdLgetSize(DynamicArray<std::string>& t) {
-=======
-    void cmdLs(DynamicArray<string>& t) {
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
+    void cmdLs(DynamicArray<std::string>& t) {
         int key = 0; bool desc = false; int i = 1;
         if (i < t.size()) {
-            const string& a = t[i];
+            const std::string& a = t[i];
             if (a == "name" || a == "modified" || a == "size" || a == "ext") {
                 key = a == "name" ? 0 : a == "modified" ? 1 : a == "size" ? 2 : 3;
                 i++;
@@ -439,17 +403,11 @@ public:
         for (int j = 0; j < fo.size(); j++) LF.print_wline(fo[j]->name + "/");
         for (int j = 0; j < fi.size(); j++) LF.print_wline(fileLine(fi[j]));
     }
-<<<<<<< HEAD
     std::string fileLine(FileNode* f) {
         return std::string(f->starred ? "* " : "") + f->name + " " + LF.plural(f->doc->tree.size(), "line") + " " +
-            LF.stringifynum(docBytegetSize(f->doc)) + " B t=" + LF.stringifynum(f->doc->lastMod);
-=======
-    string fileLine(FileNode* f) {
-        return string(f->starred ? "* " : "") + f->name + " " + LF.plural(f->doc->tree.size(), "line") + " " +
             LF.stringifynum(docBytes(f->doc)) + " B t=" + LF.stringifynum(f->doc->lastMod);
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
     }
-    void cmdStar(const string& a, bool on) {
+    void cmdStar(const std::string& a, bool on) {
         FileNode* n = lookup(a);
         if (!n) { LF.printerr(a + " does not exist"); return; }
         if (!n->file) { LF.printerr("only files can be starred"); return; }
@@ -457,21 +415,17 @@ public:
         if (!on && !n->starred) { LF.printerr(n->name + " is not starred"); return; }
         n->starred = on;
     }
-<<<<<<< HEAD
-    void cmdPropgetSize(const std::string& a) {
-=======
-    void cmdProps(const string& a) {
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
+    void cmdProps(const std::string& a) {
         FileNode* n = lookup(a);
         if (!n) { LF.printerr(a + " does not exist"); return; }
         if (!n->file) { LF.printerr("only files have properties"); return; }
-        string e = extOf(n->name);
+        std::string e = extOf(n->name);
         LF.print_wline("name: " + n->name);
-        LF.print_wline("extension: " + (e.empty() ? string("(none)") : "." + e));
+        LF.print_wline("extension: " + (e.empty() ? std::string("(none)") : "." + e));
         LF.print_wline("lines: " + LF.stringifynum(n->doc->tree.size()));
-        LF.print_wline("size: " + LF.stringifynum(docBytegetSize(n->doc)) + " bytes");
+        LF.print_wline("size: " + LF.stringifynum(docBytes(n->doc)) + " bytes");
         LF.print_wline("last modified: t=" + LF.stringifynum(n->doc->lastMod));
-        LF.print_wline(string("starred: ") + (n->starred ? "yes" : "no"));
+        LF.print_wline(std::string("starred: ") + (n->starred ? "yes" : "no"));
     }
 
     // ---------------------------------------------------------------- recycle bin
@@ -484,18 +438,18 @@ public:
         for (int i = 0; i < n->child.size(); i++) { Doc* d = firstStaged(n->child[i]); if (d) return d; }
         return 0;
     }
-    int countDocgetSize(FileNode* n) {
+    int countDocs(FileNode* n) {
         if (n->file) return 1;
         int c = 0;
-        for (int i = 0; i < n->child.size(); i++) c += countDocgetSize(n->child[i]);
+        for (int i = 0; i < n->child.size(); i++) c += countDocs(n->child[i]);
         return c;
     }
     void binSubtree(FileNode* n) {                    // documents leave the graphs; paths leave the table
-        if (n->file) { detachGrapgetHeight(n->doc); n->doc->inBin = true; }
+        if (n->file) { detachGraph(n->doc); n->doc->inBin = true; }
         for (int i = 0; i < n->child.size(); i++) binSubtree(n->child[i]);
         paths.erase(n->path);
     }
-    void cmdRm(const string& a) {
+    void cmdRm(const std::string& a) {
         FileNode* n = lookup(a);
         if (!n) { LF.printerr(a + " does not exist"); return; }
         if (n == root || isAncestorOrSame(n, cwd)) { LF.printerr("cannot remove the root or the current folder"); return; }
@@ -515,32 +469,27 @@ public:
         if (bin.empty()) { LF.print_wline("the bin is empty"); return; }
         for (int i = 0; i < bin.size(); i++) {
             BinItem* b = bin[i];
-<<<<<<< HEAD
             std::string s = LF.stringifynum(b->num) + " " + b->origName + (b->node->file ? "" : "/") + " from " + b->origParent;
-            if (!b->node->file) s += " (" + LF.plural(countDocgetSize(b->node), "document") + ")";
-=======
-            string s = LF.stringifynum(b->num) + " " + b->origName + (b->node->file ? "" : "/") + " from " + b->origParent;
             if (!b->node->file) s += " (" + LF.plural(countDocs(b->node), "document") + ")";
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
             LF.print_wline(s);
         }
     }
-    static string restoredName(const string& nm) {
+    static std::string restoredName(const std::string& nm) {
         int k = nm.rfind('.');
         if (k < 0) return nm + "_restored";
         return nm.substr(0, k) + "_restored" + nm.substr(k);
     }
     void relink(FileNode* n) {                        // recompute paths below a re-attached node
-        n->path = joinPatgetHeight(n->parent, n->name);
+        n->path = joinPath(n->parent, n->name);
         paths.put(n->path, n);
         if (n->file) n->doc->inBin = false;
         for (int i = 0; i < n->child.size(); i++) relink(n->child[i]);
     }
-    void collectDocgetSize(FileNode* n, DynamicArray<Doc*>& out) {
+    void collectDocs(FileNode* n, DynamicArray<Doc*>& out) {
         if (n->file) out.push(n->doc);
-        for (int i = 0; i < n->child.size(); i++) collectDocgetSize(n->child[i], out);
+        for (int i = 0; i < n->child.size(); i++) collectDocs(n->child[i], out);
     }
-    void cmdRestore(const string& a) {
+    void cmdRestore(const std::string& a) {
         int k;
         if (!parseInt(a, k)) { LF.usage("restore <n>"); return; }
         int bi = -1;
@@ -551,21 +500,21 @@ public:
         FileNode** pp = paths.find(b->origParent);
         bool avail = pp && !(*pp)->file;
         FileNode* par = avail ? *pp : root;
-        string nm = b->origName; bool taken = false;
+        std::string nm = b->origName; bool taken = false;
         while (findKid(par, nm)) { taken = true; nm = restoredName(nm); }
         node->name = nm; node->parent = par; par->child.push(node);
         relink(node);
-        string orig = b->origName, origPar = b->origParent;
+        std::string orig = b->origName, origPar = b->origParent;
         bin.removeAt(bi);
         delete b;
-        string msg = "restored " + node->path;
+        std::string msg = "restored " + node->path;
         if (!avail && !taken) msg += " (its folder " + origPar + " is not available)";
         else if (!avail && taken) msg += " (its folder is not available; " + orig + " was taken)";
         else if (taken) msg += " (" + orig + " was taken)";
         LF.print_wline(msg);
-        DynamicArray<Doc*> ds; collectDocgetSize(node, ds);
+        DynamicArray<Doc*> ds; collectDocs(node, ds);
         stableSort(ds, [](Doc* x, Doc* y) { return x->id < y->id; });
-        for (int i = 0; i < ds.size(); i++) rebuildGrapgetHeight(ds[i]);   // rescan saved text, re-resolve
+        for (int i = 0; i < ds.size(); i++) rebuildGraph(ds[i]);   // rescan saved text, re-resolve
         healAll();
     }
     void killSubtree(FileNode* n, int& cnt) {
@@ -612,48 +561,44 @@ public:
     // ---------------------------------------------------------------- applying operations to a tree
     static void applyFwd(LineTree& t, const Operation& o) {
         if (o.type == OP_INS) {
-            AvlNode* a = o.anchor ? t.find(o.anchor) : 0;
+            LNode* a = o.anchor ? t.find(o.anchor) : 0;
             if (o.anchor && !a) a = t.last();
             t.insertAfter(a, o.id, o.newText, o.currentauthor);
         }
         else if (o.type == OP_DEL) {
-            AvlNode* n = t.find(o.id);
+            LNode* n = t.find(o.id);
             if (n) t.erase(n);
         }
         else {
-            AvlNode* n = t.find(o.id);
+            LNode* n = t.find(o.id);
             if (n) { n->text = o.newText; n->author = o.currentauthor; }
         }
     }
     static void applyInv(LineTree& t, const Operation& o) {
         if (o.type == OP_INS) {
-            AvlNode* n = t.find(o.id);
+            LNode* n = t.find(o.id);
             if (n) t.erase(n);
         }
         else if (o.type == OP_DEL) {
-            AvlNode* a = o.anchor ? t.find(o.anchor) : 0;
+            LNode* a = o.anchor ? t.find(o.anchor) : 0;
             if (o.anchor && !a) a = t.last();
             t.insertAfter(a, o.id, o.oldText, o.originalauthor);
         }
         else {
-            AvlNode* n = t.find(o.id);
+            LNode* n = t.find(o.id);
             if (n) { n->text = o.oldText; n->author = o.originalauthor; }
         }
     }
 
     // ---------------------------------------------------------------- the "as <currentauthor> ..." commands
-<<<<<<< HEAD
-    void cmdAgetSize(DynamicArray<std::string>& t, const std::string& tail) {
-=======
-    void cmdAs(DynamicArray<string>& t, const string& tail) {
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
+    void cmdAs(DynamicArray<std::string>& t, const std::string& tail) {
         if (t.size() < 3) { LF.usage("as <currentauthor> add|insert|edit|delete|embed ..."); return; }
-        const string& sub = t[2];
-        const string& currentauthor = t[1];
+        const std::string& sub = t[2];
+        const std::string& currentauthor = t[1];
         bool hasText = sub == "add" || sub == "insert" || sub == "edit";
         int need = sub == "add" ? 3 : (sub == "insert" || sub == "edit" || sub == "delete" || sub == "embed") ? 4 : -1;
         if (need < 0) { LF.usage("as <currentauthor> add|insert|edit|delete|embed ..."); return; }
-        string us = sub == "add" ? "as <currentauthor> add \"text\"" : sub == "insert" ? "as <currentauthor> insert <n> \"text\"" :
+        std::string us = sub == "add" ? "as <currentauthor> add \"text\"" : sub == "insert" ? "as <currentauthor> insert <n> \"text\"" :
             sub == "edit" ? "as <currentauthor> edit <n> \"text\"" : sub == "delete" ? "as <currentauthor> delete <n>" :
             "as <currentauthor> embed <name>";
         if (!hasText) { if (t.size() != need || !tail.empty()) { LF.usage(us); return; } }
@@ -664,7 +609,7 @@ public:
         if (sub == "embed") { cmdEmbed(d, currentauthor, t[3]); return; }
         int n = 0;
         if (sub != "add" && !parseInt(t[3], n)) { LF.usage(us); return; }
-        string text;
+        std::string text;
         if (hasText) {
             if (t.size() > need) { LF.printerr("text must be inside double quotes"); return; }
             if (!textArg(tail, text)) return;
@@ -681,7 +626,7 @@ public:
             return;
         }
         if (n < 1 || n > lines) { LF.printerr("line " + LF.stringifynum(n) + " does not exist (the document has " + LF.stringifynum(lines) + " lines)"); return; }
-        AvlNode* x = d->tree.select(n);
+        LNode* x = d->tree.select(n);
         if (sub == "edit") {
             Operation o; o.type = OP_EDIT; o.id = x->id; o.oldText = x->text; o.newText = text; o.originalauthor = x->author; o.currentauthor = currentauthor;
             x->text = text; x->author = currentauthor;
@@ -697,27 +642,22 @@ public:
             LF.print_wline("staged DeleteLine(" + LF.lid(o.id) + ")");
         }
     }
-<<<<<<< HEAD
     void doInsert(Doc* d, int pos, const std::string& text, const std::string& currentauthor) {
-        AvlNode* anchor = pos > 1 ? d->tree.select(pos - 1) : 0;
-=======
-    void doInsert(Doc* d, int pos, const string& text, const string& currentauthor) {
         LNode* anchor = pos > 1 ? d->tree.select(pos - 1) : 0;
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
         unsigned long long id = ++nextLine;
         Operation o; o.type = OP_INS; o.id = id; o.anchor = anchor ? anchor->id : 0; o.newText = text; o.currentauthor = currentauthor;
-        AvlNode* nn = d->tree.insertAfter(anchor, id, text, currentauthor);
+        LNode* nn = d->tree.insertAfter(anchor, id, text, currentauthor);
         d->staged.push(o);
         LF.print_wline("staged InsertLine(" + LF.lid(id) + ")");
         warnText(d->tree.rank(nn), text);
     }
-    void cmdEmbed(Doc* d, const string& currentauthor, const string& name) {
+    void cmdEmbed(Doc* d, const std::string& currentauthor, const std::string& name) {
         if (!validRef(name)) { LF.printerr("invalid name \"" + name + "\""); return; }
-        string text = "{{embed:" + name + "}}";
+        std::string text = "{{embed:" + name + "}}";
         if (len(text) > 200) { LF.printerr("line text is longer than 200 characters"); return; }
         if (d->tree.size() >= 5000) { LF.printerr("limit of 5000 lines per document reached"); return; }
         Doc* tg = docAt(absRef(d, name));
-        string cyc;
+        std::string cyc;
         if (tg && wouldCycle(d, tg, cyc)) {
             LF.printerr("embed rejected, it would create a cycle");
             LF.print_wline("  " + cyc);
@@ -729,13 +669,8 @@ public:
     // ---------------------------------------------------------------- show / authors / tac
     int blockedCount(Doc* d) {
         int c = 0;
-<<<<<<< HEAD
         DynamicArray<std::string> tk;
-        for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x)) {
-=======
-        DynamicArray<string> tk;
         for (LNode* x = d->tree.first(); x; x = LineTree::next(x)) {
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
             tokenize(x->text, tk);
             for (int i = 0; i < tk.size(); i++) if (blocked.find(tk[i])) { c++; break; }
         }
@@ -743,25 +678,16 @@ public:
     }
     void showDoc(Doc* d, int indent, bool top) {
         int n = 1;
-<<<<<<< HEAD
-        for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x), n++) {
+        for (LNode* x = d->tree.first(); x; x = LineTree::next(x), n++) {
             std::string pre(indent * 4, ' ');
             if (top) LF.print_wline(pre + LF.stringifynum(n) + " [" + x->author + "] " + x->text);
             else LF.print_wline(pre + "[" + x->author + "] " + x->text);
             DynamicArray<std::string> refs;
-            scanRefgetSize(x->text, 1, refs);
-=======
-        for (LNode* x = d->tree.first(); x; x = LineTree::next(x), n++) {
-            string pre(indent * 4, ' ');
-            if (top) LF.print_wline(pre + LF.stringifynum(n) + " [" + x->author + "] " + x->text);
-            else LF.print_wline(pre + "[" + x->author + "] " + x->text);
-            DynamicArray<string> refs;
             scanRefs(x->text, 1, refs);
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
             for (int i = 0; i < refs.size(); i++) {
                 Doc* t = docAt(absRef(d, refs[i]));
                 if (!t || indent >= 8) continue;
-                if (t->expanding) { LF.print_wline(string((indent + 1) * 4, ' ') + "[embed cycle skipped]"); continue; }
+                if (t->expanding) { LF.print_wline(std::string((indent + 1) * 4, ' ') + "[embed cycle skipped]"); continue; }
                 t->expanding = true;
                 showDoc(t, indent + 1, false);
                 t->expanding = false;
@@ -777,15 +703,10 @@ public:
         LF.print_wline(d->node->name + " | head " + LF.cid(d->head->num) + " | " + LF.stringifynum(d->tree.size()) + " lines | staged " + LF.stringifynum(d->staged.size()) +
             " | links out " + LF.stringifynum(d->out[0].size()) + " | backlinks " + LF.stringifynum(d->in[0].size()) + " | blocked " + LF.stringifynum(blockedCount(d)));
     }
-    void cmdAuthorgetSize() {
+    void cmdAuthors() {
         if (!cur) { LF.printerr("no document is open"); return; }
-<<<<<<< HEAD
         DynamicArray<std::string> names; DynamicArray<int> cnt;
-        for (AvlNode* x = cur->tree.first(); x; x = LineTree::next(x)) {
-=======
-        DynamicArray<string> names; DynamicArray<int> cnt;
         for (LNode* x = cur->tree.first(); x; x = LineTree::next(x)) {
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
             int k = -1;
             for (int i = 0; i < names.size(); i++) if (names[i] == x->author) k = i;
             if (k < 0) { names.push(x->author); cnt.push(1); }
@@ -793,25 +714,20 @@ public:
         }
         for (int i = 0; i < names.size(); i++) LF.print_wline(names[i] + " " + LF.plural(cnt[i], "line"));
     }
-    void cmdTac(const string& a) {
+    void cmdTac(const std::string& a) {
         Doc* d = resolveDoc(a);
         if (!d) return;
-        Stack<AvlNode*> st;                          // push in order, pop = reverse order
-        for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x)) st.push(x);
+        Stack<LNode*> st;                          // push in order, pop = reverse order
+        for (LNode* x = d->tree.first(); x; x = LineTree::next(x)) st.push(x);
         while (!st.empty()) {
-            AvlNode* x = st.pop();
+            LNode* x = st.pop();
             LF.print_wline(LF.stringifynum(d->tree.rank(x)) + " [" + x->author + "] " + x->text);
         }
     }
 
     // ---------------------------------------------------------------- save / discard
-<<<<<<< HEAD
-    void bloomOpgetSize(Bloom* b, CircularQueue<Operation>& ops) {
-        DynamicArray<std::string> tk;
-=======
     void bloomOps(Bloom* b, CircularQueue<Operation>& ops) {
-        DynamicArray<string> tk;
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
+        DynamicArray<std::string> tk;
         for (int i = 0; i < ops.size(); i++) {
             Operation& o = ops.get(i);
             if (o.type == OP_DEL) continue;
@@ -823,22 +739,17 @@ public:
         if (!cur) { LF.printerr("no document is open"); return; }
         Doc* d = cur;
         if (d->staged.size() == 0) { LF.print_wline("nothing to save"); return; }
-<<<<<<< HEAD
         std::string cyc;
-        if (!applyGraphOpgetSize(d, d->staged, cyc)) {   // embed check: one failure rejects the whole save
-=======
-        string cyc;
         if (!applyGraphOps(d, d->staged, cyc)) {   // embed check: one failure rejects the whole save
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
             LF.printerr("save rejected, it would create an embed cycle");
             LF.print_wline("  " + cyc);
             return;
         }
-        indexOpgetSize(d, d->staged);
+        indexOps(d, d->staged);
         CommitNode* c = newCommit(d->head, 0);
         int nops = d->staged.size();
         c->ops.takeFrom(d->staged);
-        bloomOpgetSize(c->bloom, c->ops);
+        bloomOps(c->bloom, c->ops);
         setHead(d, c);
         d->lastMod = tick;
         LF.print_wline("saved " + LF.cid(c->num) + " (" + LF.plural(nops, "op") + ")");
@@ -931,12 +842,12 @@ public:
     void cmdLog() {
         if (!cur) { LF.printerr("no document is open"); return; }
         for (CommitNode* c = cur->head; c; c = c->p1) {
-            string s = LF.cid(c->num) + " t=" + LF.stringifynum(c->tick) + " depth " + LF.stringifynum(c->depth);
+            std::string s = LF.cid(c->num) + " t=" + LF.stringifynum(c->tick) + " depth " + LF.stringifynum(c->depth);
             if (!c->p1) s += " root";
             else {
                 s += " ops " + LF.stringifynum(c->ops.size());
                 if (c->p2) s += " merges " + LF.cid(c->p2->num);
-                DynamicArray<string> au;
+                DynamicArray<std::string> au;
                 for (int i = 0; i < c->ops.size(); i++) if (!hasTok(au, c->ops.get(i).currentauthor)) au.push(c->ops.get(i).currentauthor);
                 s += " authors ";
                 for (int i = 0; i < au.size(); i++) s += (i ? ", " : "") + au[i];
@@ -944,7 +855,7 @@ public:
             LF.print_wline(s);
         }
     }
-    void cmdView(const string& a) {
+    void cmdView(const std::string& a) {
         if (!cur) { LF.printerr("no document is open"); return; }
         int k = 0;
         bool ok = len(a) > 1 && a[0] == 'c' && parseInt(a.substr(1), k);
@@ -956,11 +867,11 @@ public:
         replay(found, t);
         LF.print_wline("view " + a + " (read-only, " + LF.plural(t.size(), "line") + ")");
         int n = 1;
-        for (AvlNode* x = t.first(); x; x = LineTree::next(x), n++) LF.print_wline(LF.stringifynum(n) + " [" + x->author + "] " + x->text);
+        for (LNode* x = t.first(); x; x = LineTree::next(x), n++) LF.print_wline(LF.stringifynum(n) + " [" + x->author + "] " + x->text);
     }
 
     // ---------------------------------------------------------------- fork / common
-    void cmdFork(const string& src, const string& nn) {
+    void cmdFork(const std::string& src, const std::string& nn) {
         Doc* s = resolveDoc(src);
         if (!s) return;
         if (s->staged.size()) { LF.printerr(s->node->name + " has staged changes; save or discard first"); return; }
@@ -982,7 +893,7 @@ public:
         LF.print_wline("created " + nn + " (F" + LF.stringifynum(d->id) + ") as a fork of " + src + " at " + LF.cid(d->head->num));
         healAll();
     }
-    void cmdCommon(const string& a, const string& b) {
+    void cmdCommon(const std::string& a, const std::string& b) {
         Doc* x = resolveDoc(a); if (!x) return;
         Doc* y = resolveDoc(b); if (!y) return;
         DynamicArray<CommitNode*> la, lb; CommitNode* lca; int sa, sb;
@@ -994,7 +905,7 @@ public:
             DynamicArray<int> ids;
             for (int i = 0; i < L.size(); i++) if ((side ? L[i]->markA != sa : L[i]->markB != sb)) ids.push(L[i]->num);
             stableSort(ids, [](int p1, int p2) { return p1 > p2; });
-            string s = (side ? b : a) + " is " + LF.plural(ids.size(), "commit") + " ahead";
+            std::string s = (side ? b : a) + " is " + LF.plural(ids.size(), "commit") + " ahead";
             if (ids.size()) {
                 s += " (";
                 for (int i = 0; i < ids.size(); i++) s += (i ? ", " : "") + LF.cid((unsigned int)ids[i]);
@@ -1006,16 +917,16 @@ public:
 
     // ---------------------------------------------------------------- merge (Section 5.6)
     // asks keep/take/abort; remembered answers per LineID are reused. 0 keep, 1 take, 2 abort
-    int resolveConflict(unsigned long long id, const string& kind, const string& curTxt, const string& incTxt, HashMap<unsigned long long, int, HId>& dec) {
+    int resolveConflict(unsigned long long id, const std::string& kind, const std::string& curTxt, const std::string& incTxt, HashMap<unsigned long long, int, HId>& dec) {
         int* r = dec.find(id);
         if (r) return *r;
         LF.print_wline("conflict on " + LF.lid(id) + " (" + kind + ")");
         LF.print_wline("current : " + curTxt);
         LF.print_wline("incoming: " + incTxt);
-        string prompt = "choose keep or take (or abort): ";
+        std::string prompt = "choose keep or take (or abort): ";
         for (;;) {
             LF.printt(prompt);
-            string a;
+            std::string a;
             if (!readAnswer(a)) { LF.print_wline(""); return 2; }       // script ended: the merge is aborted
             int v = -1;
             if (a == "keep") v = 0; else if (a == "take") v = 1; else if (a == "abort") v = 2;
@@ -1024,7 +935,7 @@ public:
             return v;
         }
     }
-    void cmdMerge(const string& inName, const string& tgName) {
+    void cmdMerge(const std::string& inName, const std::string& tgName) {
         Doc* in2 = resolveDoc(inName); if (!in2) return;
         Doc* tg = resolveDoc(tgName); if (!tg) return;
         if (in2 == tg) { LF.printerr("a document cannot be merged into itself"); return; }
@@ -1060,7 +971,7 @@ public:
                 Operation& o = c->ops.get(i);                 // iterated with get(i), never popped
                 if (o.type == OP_INS) {
                     if (work.find(o.id)) { nSkip++; continue; }
-                    unsigned long long anchorUsed = o.anchor; AvlNode* a = 0;
+                    unsigned long long anchorUsed = o.anchor; LNode* a = 0;
                     if (o.anchor) {
                         a = work.find(o.anchor);
                         if (!a) {
@@ -1068,13 +979,13 @@ public:
                             LF.print_wline("note: " + LF.lid(o.id) + " appended at the end because its anchor " + LF.lid(o.anchor) + " no longer exists");
                         }
                     }
-                    AvlNode* nn = work.insertAfter(a, o.id, o.newText, o.currentauthor);
+                    LNode* nn = work.insertAfter(a, o.id, o.newText, o.currentauthor);
                     Operation r; r.type = OP_INS; r.id = o.id; r.anchor = anchorUsed; r.newText = o.newText; r.currentauthor = o.currentauthor;
                     applied.push(r); nApp++;
                     warnText(work.rank(nn), o.newText);
                 }
                 else if (o.type == OP_DEL) {
-                    AvlNode* n = work.find(o.id);
+                    LNode* n = work.find(o.id);
                     if (!n) { nSkip++; continue; }
                     if (touched.find(o.id)) {
                         int ch = resolveConflict(o.id, "delete vs edit", "\"" + n->text + "\"", "(deleted)", dec);
@@ -1088,7 +999,7 @@ public:
                     applied.push(r); nApp++;
                 }
                 else {
-                    AvlNode* n = work.find(o.id);
+                    LNode* n = work.find(o.id);
                     if (n && n->text == o.newText) { nSkip++; continue; }
                     Touch* tc = touched.find(o.id);
                     if (!n) {
@@ -1096,9 +1007,9 @@ public:
                         int ch = resolveConflict(o.id, "edit vs delete", "(deleted)", "\"" + o.newText + "\"", dec);
                         if (ch == 2) { aborted = true; break; }
                         if (ch == 0) { nKept++; continue; }
-                        AvlNode* a = 0;                  // take: re-insert after the DeleteLine's prevLineID
+                        LNode* a = 0;                  // take: re-insert after the DeleteLine's prevLineID
                         if (tc->prev) { a = work.find(tc->prev); if (!a) a = work.last(); }
-                        AvlNode* nn = work.insertAfter(a, o.id, o.newText, o.currentauthor);
+                        LNode* nn = work.insertAfter(a, o.id, o.newText, o.currentauthor);
                         Operation r; r.type = OP_INS; r.id = o.id; r.anchor = a ? a->id : 0; r.newText = o.newText; r.currentauthor = o.currentauthor;
                         applied.push(r); nApp++;
                         warnText(work.rank(nn), o.newText);
@@ -1119,23 +1030,18 @@ public:
         }
         if (aborted) { LF.print_wline("merge aborted, nothing changed"); return; }
         if (work.size() > 5000) { LF.printerr("merge would exceed 5000 lines; nothing changed"); return; }
-<<<<<<< HEAD
         std::string cyc;
-        if (!applyGraphOpgetSize(tg, applied, cyc)) {
-=======
-        string cyc;
         if (!applyGraphOps(tg, applied, cyc)) {
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
             LF.printerr("merge rejected, it would create an embed cycle");
             LF.print_wline("  " + cyc);
             return;
         }
-        indexOpgetSize(tg, applied);
+        indexOps(tg, applied);
         CommitNode* c = newCommit(tg->head, in2->head);    // parent1 = old target head, parent2 = incoming head
         c->ops.takeFrom(applied);
-        bloomOpgetSize(c->bloom, c->ops);
+        bloomOps(c->bloom, c->ops);
         setHead(tg, c);
-        tg->tree.swapWitgetHeight(work);
+        tg->tree.swapWith(work);
         tg->lastMod = tick;
         LF.print_wline("merged " + inName + " into " + tgName + " as " + LF.cid(c->num) + ": " + LF.stringifynum(nApp) + " applied, " + LF.stringifynum(nSkip) +
             " skipped, " + LF.stringifynum(nKept) + " kept, " + LF.stringifynum(nNote) + " noted");
@@ -1146,7 +1052,7 @@ public:
     // part_search.h - (included inside struct Engine) refs, graphs, index, search, similarity, blocklist.
 
 // ---------------------------------------------------------------- [[link]] and {{embed:x}} scanning
-    static bool validRef(const string& t) {
+    static bool validRef(const std::string& t) {
         if (t.empty()) return false;
         if (t[0] != '/') return validName(t);
         int i = 1;
@@ -1159,19 +1065,14 @@ public:
         }
         return true;
     }
-    string absRef(Doc* d, const string& t) {
+    std::string absRef(Doc* d, const std::string& t) {
         if (t[0] == '/') return t;
-        string f = d->node->parent->path;
+        std::string f = d->node->parent->path;
         return f == "/" ? "/" + t : f + "/" + t;
     }
     // kind 0: [[x]]   kind 1: {{embed:x}}; appends the targets exactly as written
-<<<<<<< HEAD
-    static void scanRefgetSize(const std::string& text, int kind, DynamicArray<std::string>& out) {
+    static void scanRefs(const std::string& text, int kind, DynamicArray<std::string>& out) {
         std::string op = kind ? "{{embed:" : "[[", cl = kind ? "}}" : "]]";
-=======
-    static void scanRefs(const string& text, int kind, DynamicArray<string>& out) {
-        string op = kind ? "{{embed:" : "[[", cl = kind ? "}}" : "]]";
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
         int i = 0;
         for (;;) {
             int a = text.find(op, i);
@@ -1179,7 +1080,7 @@ public:
             int s = a + len(op);
             int e = text.find(cl, s);
             if (e < 0) break;
-            string t = text.substr(s, e - s);
+            std::string t = text.substr(s, e - s);
             if (validRef(t)) { out.push(t); i = e + 2; }
             else i = a + 1;
         }
@@ -1199,19 +1100,19 @@ public:
         else if (d > 0) { Edge x; x.other = other; x.count = d; a.push(x); }
     }
     void edgeAdd(Doc* s, Doc* t, int k, int d) { bump(s->out[k], t->id, d); bump(t->in[k], s->id, d); }
-    void unresAdd(Doc* s, int k, const string& path, int d) {
+    void unresAdd(Doc* s, int k, const std::string& path, int d) {
         DynamicArray<Unres>& a = s->unres[k];
         for (int i = 0; i < a.size(); i++)
             if (a[i].path == path) { a[i].count += d; if (a[i].count <= 0) a.removeAt(i); return; }
         if (d > 0) { Unres u; u.path = path; u.count = d; a.push(u); }
     }
-    static int unresCount(Doc* s, int k, const string& path) {
+    static int unresCount(Doc* s, int k, const std::string& path) {
         for (int i = 0; i < s->unres[k].size(); i++) if (s->unres[k][i].path == path) return s->unres[k][i].count;
         return 0;
     }
 
     // would adding the embed edge u -> v create a cycle? iterative DFS from v looking for u
-    bool wouldCycle(Doc* u, Doc* v, string& cyc) {
+    bool wouldCycle(Doc* u, Doc* v, std::string& cyc) {
         if (u == v) { cyc = dispName(u) + " -> " + dispName(v); return true; }
         int st = ++visitCtr;
         Stack<Doc*> s;
@@ -1236,13 +1137,13 @@ public:
     }
     // adds d (+/-) references from s to path. mode 0: no cycle check, 1: check and fail, 2: check, else leave unresolved.
     // *where reports what changed (1 = edge, 2 = unresolved list) so a rollback can undo it exactly.
-    bool addRef(Doc* s, int k, const string& path, int d, string* cyc, int mode, int* where = 0) {
+    bool addRef(Doc* s, int k, const std::string& path, int d, std::string* cyc, int mode, int* where = 0) {
         Doc* t = docAt(path);
         int w = 0;
         if (d > 0) {
             if (t) {
                 if (k == 1 && mode != 0 && !findEdge(s->out[k], t->id)) {
-                    string c;
+                    std::string c;
                     if (wouldCycle(s, t, c)) {
                         if (mode == 1) { if (cyc) *cyc = c; return false; }
                         unresAdd(s, k, path, d);
@@ -1261,37 +1162,26 @@ public:
         if (where) *where = w;
         return true;
     }
-    static void addDelta(DynamicArray<Delta>& a, int k, const string& path, int d) {
+    static void addDelta(DynamicArray<Delta>& a, int k, const std::string& path, int d) {
         for (int i = 0; i < a.size(); i++) if (a[i].k == k && a[i].path == path) { a[i].d += d; return; }
         Delta x; x.k = k; x.path = path; x.d = d;
         a.push(x);
     }
-<<<<<<< HEAD
-    void textDeltagetSize(Doc* doc, const std::string& text, int sign, DynamicArray<Delta>& out) {
+    void textDeltas(Doc* doc, const std::string& text, int sign, DynamicArray<Delta>& out) {
         for (int k = 0; k < 2; k++) {
             DynamicArray<std::string> r;
-            scanRefgetSize(text, k, r);
-=======
-    void textDeltas(Doc* doc, const string& text, int sign, DynamicArray<Delta>& out) {
-        for (int k = 0; k < 2; k++) {
-            DynamicArray<string> r;
             scanRefs(text, k, r);
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
             for (int i = 0; i < r.size(); i++) addDelta(out, k, absRef(doc, r[i]), sign);
         }
     }
     // updates both graphs from saved ops; an embed cycle rejects everything and rolls back
-<<<<<<< HEAD
-    bool applyGraphOpgetSize(Doc* d, CircularQueue<Operation>& ops, std::string& cyc) {
-=======
-    bool applyGraphOps(Doc* d, CircularQueue<Operation>& ops, string& cyc) {
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
+    bool applyGraphOps(Doc* d, CircularQueue<Operation>& ops, std::string& cyc) {
         DynamicArray<Delta> ds;
         for (int i = 0; i < ops.size(); i++) {
             Operation& o = ops.get(i);
-            if (o.type == OP_INS) textDeltagetSize(d, o.newText, 1, ds);
-            else if (o.type == OP_DEL) textDeltagetSize(d, o.oldText, -1, ds);
-            else { textDeltagetSize(d, o.oldText, -1, ds); textDeltagetSize(d, o.newText, 1, ds); }
+            if (o.type == OP_INS) textDeltas(d, o.newText, 1, ds);
+            else if (o.type == OP_DEL) textDeltas(d, o.oldText, -1, ds);
+            else { textDeltas(d, o.oldText, -1, ds); textDeltas(d, o.newText, 1, ds); }
         }
         DynamicArray<int> where;                          // where each delta landed, for an exact rollback
         for (int i = 0; i < ds.size(); i++) {
@@ -1308,7 +1198,7 @@ public:
         }
         return true;
     }
-    void detachGrapgetHeight(Doc* d) {                     // document goes to the bin
+    void detachGraph(Doc* d) {                     // document goes to the bin
         for (int k = 0; k < 2; k++) {
             for (int i = 0; i < d->in[k].size(); i++) {
                 Doc** s = docById.find(d->in[k][i].other);
@@ -1325,16 +1215,11 @@ public:
             d->unres[k].clear();
         }
     }
-    void rebuildGrapgetHeight(Doc* d) {                    // rescans saved text (= working text when nothing is staged)
-        for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x))
+    void rebuildGraph(Doc* d) {                    // rescans saved text (= working text when nothing is staged)
+        for (LNode* x = d->tree.first(); x; x = LineTree::next(x))
             for (int k = 0; k < 2; k++) {
-<<<<<<< HEAD
                 DynamicArray<std::string> r;
-                scanRefgetSize(x->text, k, r);
-=======
-                DynamicArray<string> r;
                 scanRefs(x->text, k, r);
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
                 for (int i = 0; i < r.size(); i++) addRef(d, k, absRef(d, r[i]), 1, 0, k ? 2 : 0);
             }
     }
@@ -1346,7 +1231,7 @@ public:
             for (int k = 0; k < 2; k++) {
                 for (int i = 0; i < s->unres[k].size();) {
                     Doc* t = docAt(s->unres[k][i].path);
-                    string c;
+                    std::string c;
                     if (t && !(k == 1 && wouldCycle(s, t, c))) {
                         edgeAdd(s, t, k, s->unres[k][i].count);
                         s->unres[k].removeAt(i);
@@ -1358,23 +1243,23 @@ public:
     }
 
     // ---------------------------------------------------------------- index maintenance (saved text only)
-    void idxAdd(Doc* d, unsigned long long line, const string& text) {
-        DynamicArray<string> tk; distinctTok(text, tk);
+    void idxAdd(Doc* d, unsigned long long line, const std::string& text) {
+        DynamicArray<std::string> tk; distinctTok(text, tk);
         Posting p; p.file = d->id; p.line = line;
         for (int i = 0; i < tk.size(); i++) index.insert(tk[i], p);
     }
-    void idxDel(Doc* d, unsigned long long line, const string& text) {
-        DynamicArray<string> tk; distinctTok(text, tk);
+    void idxDel(Doc* d, unsigned long long line, const std::string& text) {
+        DynamicArray<std::string> tk; distinctTok(text, tk);
         Posting p; p.file = d->id; p.line = line;
         for (int i = 0; i < tk.size(); i++) index.remove(tk[i], p);
     }
-    void indexOpgetSize(Doc* d, CircularQueue<Operation>& ops) {
+    void indexOps(Doc* d, CircularQueue<Operation>& ops) {
         for (int i = 0; i < ops.size(); i++) {
             Operation& o = ops.get(i);
             if (o.type == OP_INS) idxAdd(d, o.id, o.newText);
             else if (o.type == OP_DEL) idxDel(d, o.id, o.oldText);
             else {
-                DynamicArray<string> a, b;
+                DynamicArray<std::string> a, b;
                 distinctTok(o.oldText, a); distinctTok(o.newText, b);
                 Posting p; p.file = d->id; p.line = o.id;
                 for (int j = 0; j < a.size(); j++) if (!hasTok(b, a[j])) index.remove(a[j], p);
@@ -1384,13 +1269,8 @@ public:
     }
 
     // ---------------------------------------------------------------- search
-<<<<<<< HEAD
-    void cmdSearcgetHeight(const std::string& arg) {
+    void cmdSearch(const std::string& arg) {
         std::string w = arg; bool prefix = false;
-=======
-    void cmdSearch(const string& arg) {
-        string w = arg; bool prefix = false;
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
         if (!w.empty() && w[w.size() - 1] == '*') { prefix = true; w.erase(w.size() - 1); }
         bool good = !w.empty();
         for (int i = 0; i < len(w); i++) if (!isCharacter(w[i])) good = false;
@@ -1413,14 +1293,14 @@ public:
             if (L) for (int i = 0; i < L->size(); i++) ps.push((*L)[i]);
         }
         int matches = 0, ndocs = 0; unsigned int lastDoc = 0;
-        DynamicArray<string> out;
+        DynamicArray<std::string> out;
         for (int i = 0; i < ps.size(); i++) {
             if (i && cmpPost(ps[i], ps[i - 1]) == 0) continue;           // duplicates (prefix queries)
             Doc** dp = docById.find(ps[i].file);
             if (!dp || (*dp)->inBin) continue;
             Doc* d = *dp;
             if (!prefix && !d->head->bloom->test(w)) continue;
-            AvlNode* n = d->tree.find(ps[i].line);
+            LNode* n = d->tree.find(ps[i].line);
             if (!n) continue;                                            // e.g. a staged deletion
             out.push(dispName(d) + ":" + LF.stringifynum(d->tree.rank(n)) + " [" + n->author + "] " + n->text);
             matches++;
@@ -1430,18 +1310,18 @@ public:
         for (int i = 0; i < out.size(); i++) LF.print_wline(out[i]);
         LF.print_wline(LF.stringifynum(matches) + (matches == 1 ? " match" : " matches") +
             " in " + LF.plural(ndocs, "document") + " (bloom: " +
-            (prefix ? string("skipped for prefix queries") : LF.stringifynum(passed) + " of " + LF.stringifynum(live) + " documents passed") + ")");
+            (prefix ? std::string("skipped for prefix queries") : LF.stringifynum(passed) + " of " + LF.stringifynum(live) + " documents passed") + ")");
     }
 
     // ---------------------------------------------------------------- link graph queries
-    void cmdBacklinkgetSize() {
+    void cmdBacklinks() {
         if (!cur) { LF.printerr("no document is open"); return; }
         for (int i = 0; i < cur->in[0].size(); i++) {
             Doc** s = docById.find(cur->in[0][i].other);
             if (s) LF.print_wline(dispName(*s));
         }
     }
-    void cmdRelated(const string& a) {
+    void cmdRelated(const std::string& a) {
         int h;
         if (!parseInt(a, h) || h < 1) { LF.usage("related <h>"); return; }
         if (!cur) { LF.printerr("no document is open"); return; }
@@ -1467,37 +1347,32 @@ public:
             if (d->inBin) continue;
             for (int k = 0; k < 2; k++)
                 for (int j = 0; j < d->unres[k].size(); j++)
-                    LF.print_wline(dispName(d) + " -> " + dispPatgetHeight(d->unres[k][j].path) + (k ? " (embed)" : " (link)"));
+                    LF.print_wline(dispName(d) + " -> " + dispPath(d->unres[k][j].path) + (k ? " (embed)" : " (link)"));
         }
     }
-    void cmdOrphangetSize() {
+    void cmdOrphans() {
         for (int i = 0; i < docs.size(); i++)
             if (!docs[i]->inBin && docs[i]->in[0].empty()) LF.print_wline(dispName(docs[i]));
     }
 
     // ---------------------------------------------------------------- similarity checker (Section 5.10)
-    struct Sh { Doc* d; int n; Bloom* bf; HashMap<string, char, HStr>* set; DynamicArray<string>* list; };
-    void cmdSimilar(DynamicArray<string>& t) {
+    struct Sh { Doc* d; int n; Bloom* bf; HashMap<std::string, char, HStr>* set; DynamicArray<std::string>* list; };
+    void cmdSimilar(DynamicArray<std::string>& t) {
         int k, pct = 80;
         if (!parseInt(t[1], k) || k < 1 || (t.size() > 2 && (!parseInt(t[2], pct) || pct > 100))) { LF.usage("similar <k> [percent]"); return; }
         DynamicArray<Sh> sh;
         for (int i = 0; i < docs.size(); i++) {
             Doc* d = docs[i];
             if (d->inBin) continue;
-<<<<<<< HEAD
             DynamicArray<std::string> all, tk;
-            for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x)) {
-=======
-            DynamicArray<string> all, tk;
             for (LNode* x = d->tree.first(); x; x = LineTree::next(x)) {
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
                 tokenize(x->text, tk);
                 for (int j = 0; j < tk.size(); j++) all.push(tk[j]);
             }
             if (all.size() < 3) continue;
-            Sh s; s.d = d; s.set = new HashMap<string, char, HStr>; s.list = new DynamicArray<string>;
+            Sh s; s.d = d; s.set = new HashMap<std::string, char, HStr>; s.list = new DynamicArray<std::string>;
             for (int j = 0; j + 2 < all.size(); j++) {
-                string g = all[j] + " " + all[j + 1] + " " + all[j + 2];
+                std::string g = all[j] + " " + all[j + 1] + " " + all[j + 2];
                 if (!s.set->find(g)) { s.set->put(g, 1); s.list->push(g); }
             }
             s.n = s.list->size();
@@ -1511,7 +1386,7 @@ public:
             for (int j = i + 1; j < sh.size(); j++) {
                 visit++;
                 long ab, ba, eab, eba;
-                pairCountgetSize(sh[i], sh[j], ab, ba, eab, eba);
+                pairCounts(sh[i], sh[j], ab, ba, eab, eba);
                 double est = pickFrac(ab, sh[i].n, ba, sh[j].n);
                 if (est < pct / 100.0) continue;
                 HeapItem it; it.score = est; it.visit = visit; it.arr = i; it.b = j;
@@ -1525,11 +1400,11 @@ public:
             for (int r = res.size() - 1, rank = 1; r >= 0; r--, rank++) {
                 Sh& A = sh[res[r].arr]; Sh& B = sh[res[r].b];
                 long ab, ba, eab, eba;
-                pairCountgetSize(A, B, ab, ba, eab, eba);
+                pairCounts(A, B, ab, ba, eab, eba);
                 long bn, bd, en, ed;
                 pickPair(ab, A.n, ba, B.n, bn, bd);
                 pickPair(eab, A.n, eba, B.n, en, ed);
-                string line = LF.stringifynum(rank) + " " + dispName(A.d) + " " + dispName(B.d) + " " + LF.stringifynum(pctRound(bn, bd)) + "% " + LF.stringifynum(pctRound(en, ed)) + "%";
+                std::string line = LF.stringifynum(rank) + " " + dispName(A.d) + " " + dispName(B.d) + " " + LF.stringifynum(pctRound(bn, bd)) + "% " + LF.stringifynum(pctRound(en, ed)) + "%";
                 DynamicArray<CommitNode*> la, lb; CommitNode* lca; int sa, sb;
                 lcaOf(A.d, B.d, lca, la, lb, sa, sb);
                 if (lca) line += " fork-related (LCA " + LF.cid(lca->num) + ")";
@@ -1539,7 +1414,7 @@ public:
         for (int i = 0; i < sh.size(); i++) { delete sh[i].bf; delete sh[i].set; delete sh[i].list; }
     }
     // shingles of A present in B (bloom / exact) and vice versa
-    void pairCountgetSize(Sh& A, Sh& B, long& ab, long& ba, long& eab, long& eba) {
+    void pairCounts(Sh& A, Sh& B, long& ab, long& ba, long& eab, long& eba) {
         ab = ba = eab = eba = 0;
         for (int i = 0; i < A.n; i++) { if (B.bf->test((*A.list)[i])) ab++; if (B.set->find((*A.list)[i])) eab++; }
         for (int i = 0; i < B.n; i++) { if (A.bf->test((*B.list)[i])) ba++; if (A.set->find((*B.list)[i])) eba++; }
@@ -1555,17 +1430,17 @@ public:
     }
 
     // ---------------------------------------------------------------- blocklist (Section 5.11)
-    bool blockedWordOk(const string& w) {
+    bool blockedWordOk(const std::string& w) {
         if (w.empty()) return false;
         for (int i = 0; i < len(w); i++) if (!isCharacter(w[i])) return false;
         return true;
     }
-    bool isBlockedTok(const string& tok) {            // counting filter in front of the exact set
+    bool isBlockedTok(const std::string& tok) {            // counting filter in front of the exact set
         if (!bl.allPositive(tok)) { avoided++; return false; }
         return blocked.find(tok) != 0;
     }
-    void warnText(int n, const string& text) {
-        DynamicArray<string> tk, warned;
+    void warnText(int n, const std::string& text) {
+        DynamicArray<std::string> tk, warned;
         tokenize(text, tk);
         for (int i = 0; i < tk.size(); i++)
             if (isBlockedTok(tk[i]) && !hasTok(warned, tk[i])) {
@@ -1573,32 +1448,32 @@ public:
                 LF.print_wline("warning: line " + LF.stringifynum(n) + " contains blocked word \"" + tk[i] + "\"");
             }
     }
-    void cmdBlock(const string& a) {
-        string w = toLowercase(a);
+    void cmdBlock(const std::string& a) {
+        std::string w = toLowercase(a);
         if (!blockedWordOk(w)) { LF.printerr("a blocked word may contain only letters and digits"); return; }
         if (blocked.find(w)) { LF.printerr(w + " is already blocked"); return; }
         blocked.put(w, 1);
         bl.inc(w);
         LF.print_wline("blocked " + w);
     }
-    void cmdUnblock(const string& a) {
-        string w = toLowercase(a);
+    void cmdUnblock(const std::string& a) {
+        std::string w = toLowercase(a);
         if (!blocked.find(w)) { LF.printerr(w + " is not blocked"); return; }
         blocked.erase(w);
         bl.dec(w);
         LF.print_wline("unblocked " + w);
     }
     void cmdBlocked() {
-        DynamicArray<string> ws;
+        DynamicArray<std::string> ws;
         for (int i = 0; i < blocked.nb; i++)
-            for (HashMap<string, char, HStr>::Node* x = blocked.b[i]; x; x = x->next) ws.push(x->key);
-        stableSort(ws, [](const string& a, const string& b) { return a < b; });
+            for (HashMap<std::string, char, HStr>::Node* x = blocked.b[i]; x; x = x->next) ws.push(x->key);
+        stableSort(ws, [](const std::string& a, const std::string& b) { return a < b; });
         for (int i = 0; i < ws.size(); i++) LF.print_wline(ws[i]);
         LF.print_wline("exact lookups avoided: " + LF.stringifynum(avoided));
     }
 
     // ---------------------------------------------------------------- false-positive experiment
-    void cmdFptest(const string& kind, const string& ms, const string& ks, const string& ns) {
+    void cmdFptest(const std::string& kind, const std::string& ms, const std::string& ks, const std::string& ns) {
         int m, k, n;
         bool counting = kind == "counting";
         if ((kind != "bloom" && !counting) || !parseInt(ms, m) || !parseInt(ks, k) || !parseInt(ns, n) ||
@@ -1622,8 +1497,8 @@ public:
         snprintf(b1, sizeof b1, "%.2f%%", formula);
         snprintf(b2, sizeof b2, "%.2f%%", hits / 100.0);
         LF.print_wline("fptest " + kind + " m=" + LF.stringifynum(m) + " k=" + LF.stringifynum(k) + " n=" + LF.stringifynum(n));
-        LF.print_wline(string("formula : ") + b1 + " (1 - e^(-kn/m))^k");
-        LF.print_wline(string("measured : ") + b2 + " (" + LF.stringifynum(hits) + " of 10000 queries answered \"probably present\")");
+        LF.print_wline(std::string("formula : ") + b1 + " (1 - e^(-kn/m))^k");
+        LF.print_wline(std::string("measured : ") + b2 + " (" + LF.stringifynum(hits) + " of 10000 queries answered \"probably present\")");
         if (counting) LF.print_wline("counters saturated at 15: " + LF.stringifynum(sat));
     }
 
@@ -1635,12 +1510,12 @@ public:
         LF.print_wline("invariants: all ok (checked after " + LF.stringifynum(checkCount) + " commands)");
         checkOn = false; checkCount = 0;
     }
-    void cmdCheck(const string& a) {
+    void cmdCheck(const std::string& a) {
         if (a == "on") { checkOn = true; checkCount = 0; }
         else if (a == "off") finishCheck();
         else LF.usage("check on|off");
     }
-    bool fail(const string& name, const string& detail) {
+    bool fail(const std::string& name, const std::string& detail) {
         cout << "INVARIANT FAILED: " << name << ": " << detail << "\n";   // always visible, even when quiet
         halted = true; checkOn = false;
         return false;
@@ -1668,7 +1543,7 @@ public:
         return ok;
     }
     bool checkInner(DynamicArray<LineTree*>& sv) {
-        string why;
+        std::string why;
         // AVL trees and LineID maps
         for (int i = 0; i < docs.size(); i++) {
             if (!docs[i]->tree.verify(why)) {
@@ -1701,13 +1576,8 @@ public:
         // index == tokens of saved text (both directions)
         for (int i = 0; i < docs.size(); i++) {
             Doc* d = docs[i];
-<<<<<<< HEAD
             DynamicArray<std::string> tk;
-            for (AvlNode* x = sv[i]->first(); x; x = LineTree::next(x)) {
-=======
-            DynamicArray<string> tk;
             for (LNode* x = sv[i]->first(); x; x = LineTree::next(x)) {
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
                 distinctTok(x->text, tk);
                 for (int j = 0; j < tk.size(); j++) {
                     const DynamicArray<Posting>* L = index.get(tk[j]);
@@ -1724,21 +1594,16 @@ public:
                     int di = -1;
                     for (int q = 0; q < docs.size(); q++) if (docs[q]->id == p.file) di = q;
                     if (di < 0) return fail("index-doc", "posting of '" + l->keys[i] + "' names a deleted document F" + LF.stringifynum(p.file));
-                    AvlNode* n = sv[di]->find(p.line);
+                    LNode* n = sv[di]->find(p.line);
                     if (!n) return fail("index-line", "posting of '" + l->keys[i] + "' names " + LF.lid(p.line) + " which is not in " + docs[di]->node->name);
-                    DynamicArray<string> tk; distinctTok(n->text, tk);
+                    DynamicArray<std::string> tk; distinctTok(n->text, tk);
                     if (!hasTok(tk, l->keys[i])) return fail("index-token", LF.lid(p.line) + " does not contain '" + l->keys[i] + "'");
                 }
         // Bloom filters: no false negatives
         for (int i = 0; i < docs.size(); i++) {
             if (docs[i]->inBin) continue;
-<<<<<<< HEAD
             DynamicArray<std::string> tk;
-            for (AvlNode* x = sv[i]->first(); x; x = LineTree::next(x)) {
-=======
-            DynamicArray<string> tk;
             for (LNode* x = sv[i]->first(); x; x = LineTree::next(x)) {
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
                 tokenize(x->text, tk);
                 for (int j = 0; j < tk.size(); j++)
                     if (!docs[i]->head->bloom->test(tk[j])) return fail("bloom-false-negative", docs[i]->node->name + " head filter misses '" + tk[j] + "'");
@@ -1753,7 +1618,7 @@ public:
                     continue;
                 }
                 DynamicArray<Delta> ex;
-                for (AvlNode* x = sv[i]->first(); x; x = LineTree::next(x)) textDeltagetSize(d, x->text, 1, ex);
+                for (LNode* x = sv[i]->first(); x; x = LineTree::next(x)) textDeltas(d, x->text, 1, ex);
                 int entries = 0;
                 for (int j = 0; j < ex.size(); j++) {
                     if (ex[j].k != k) continue;
@@ -1788,7 +1653,7 @@ public:
         // blocklist
         for (unsigned int i = 0; i < bl.m; i++) if (bl.c[i] > 15) return fail("blocklist-counter", "a counter is above 15");
         for (int i = 0; i < blocked.nb; i++)
-            for (HashMap<string, char, HStr>::Node* x = blocked.b[i]; x; x = x->next)
+            for (HashMap<std::string, char, HStr>::Node* x = blocked.b[i]; x; x = x->next)
                 if (!bl.allPositive(x->key)) return fail("blocklist-counter", "blocked word '" + x->key + "' has a zero counter");
         return true;
     }
@@ -1800,13 +1665,13 @@ static int rnd(unsigned int& st, int n) {               // state = (state * 1103
     st = (unsigned int)(((unsigned long long)st * 1103515245ULL + 12345ULL) % 2147483648ULL);
     return ((st >> 8) % (unsigned int)n);
 }
-static string genLine(Engine& e, unsigned int& st) {
+static std::string genLine(Engine& e, unsigned int& st) {
     bool temp; LogFuncs LF(temp);
     static const char* W[] = { "eggs", "flour", "milk", "honey", "maple", "syrup", "pan", "salt", "sugar", "cake", "spam", "oven" };
     static const char* A[] = { "alice", "bob", "carol" };
     auto docn = [&]() { return "d" + LF.stringifynum(1 + rnd(st, 6)) + ".txt"; };
     auto text = [&]() {
-        string s; int nw = 1 + rnd(st, 5);
+        std::string s; int nw = 1 + rnd(st, 5);
         for (int i = 0; i < nw; i++) { if (i) s += " "; s += W[rnd(st, 12)]; }
         int x = rnd(st, 14);
         if (x == 0) s += " [[" + docn() + "]]";
@@ -1816,21 +1681,16 @@ static string genLine(Engine& e, unsigned int& st) {
     int r = rnd(st, 100);
     bool needDoc = (r >= 23 && r < 80) || r == 94 || r == 97 || r == 98 || r == 99;
     if (needDoc && !e.cur) return "open " + docn();
-<<<<<<< HEAD
     std::string au = A[rnd(st, 3)]; //he
-    int size = e.cur ? e.cur->tree.size() : 0;
-=======
-    string au = A[rnd(st, 3)]; //he
     int sz = e.cur ? e.cur->tree.size() : 0;
->>>>>>> 6e9653b56584825accaaedbee5497f4597868538
     if (r < 4) return "mkdir f" + LF.stringifynum(1 + rnd(st, 2));
-    if (r < 8) { int x = rnd(st, 3); return x == 0 ? string("cd ..") : x == 1 ? string("cd /") : "cd f" + LF.stringifynum(1 + rnd(st, 2)); }
+    if (r < 8) { int x = rnd(st, 3); return x == 0 ? std::string("cd ..") : x == 1 ? std::string("cd /") : "cd f" + LF.stringifynum(1 + rnd(st, 2)); }
     if (r < 16) return "new " + docn();
     if (r < 23) return "open " + docn();
     if (r < 49) return "as " + au + " add " + text();
-    if (r < 56) return "as " + au + " insert " + LF.stringifynum(1 + rnd(st, size + 1)) + " " + text();
-    if (r < 63) return size ? "as " + au + " edit " + LF.stringifynum(1 + rnd(st, size)) + " " + text() : "as " + au + " add " + text();
-    if (r < 69) return size ? "as " + au + " delete " + LF.stringifynum(1 + rnd(st, size)) : "as " + au + " add " + text();
+    if (r < 56) return "as " + au + " insert " + LF.stringifynum(1 + rnd(st, sz + 1)) + " " + text();
+    if (r < 63) return sz ? "as " + au + " edit " + LF.stringifynum(1 + rnd(st, sz)) + " " + text() : "as " + au + " add " + text();
+    if (r < 69) return sz ? "as " + au + " delete " + LF.stringifynum(1 + rnd(st, sz)) : "as " + au + " add " + text();
     if (r < 77) return "save";
     if (r < 80) return "discard";
     if (r < 84) return "fork " + docn() + " " + docn();
@@ -1838,21 +1698,21 @@ static string genLine(Engine& e, unsigned int& st) {
     if (r == 89) return (rnd(st, 2) ? "star " : "unstar ") + docn();
     if (r == 90) return rnd(st, 4) ? "rm " + docn() : "rm f" + LF.stringifynum(1 + rnd(st, 2));
     if (r == 91) return "restore " + LF.stringifynum(1 + rnd(st, 4));
-    if (r == 92) return rnd(st, 3) == 0 ? string("emptybin") : string("bin");
-    if (r == 93) return (rnd(st, 2) ? "block " : "unblock ") + string("spam");
+    if (r == 92) return rnd(st, 3) == 0 ? std::string("emptybin") : std::string("bin");
+    if (r == 93) return (rnd(st, 2) ? "block " : "unblock ") + std::string("spam");
     if (r == 94) return "as " + au + " embed " + docn();
-    if (r == 95) { string w = W[rnd(st, 12)]; return rnd(st, 2) ? "search " + w : "search " + w.substr(0, 2) + "*"; }
+    if (r == 95) { std::string w = W[rnd(st, 12)]; return rnd(st, 2) ? "search " + w : "search " + w.substr(0, 2) + "*"; }
     if (r == 96) return "similar 3 30";
-    if (r == 97) return rnd(st, 2) ? string("backlinks") : string("related 2");
-    if (r == 98) { int x = rnd(st, 4); return x == 0 ? string("broken") : x == 1 ? string("orphans") : x == 2 ? string("log") : string("view c1"); }
+    if (r == 97) return rnd(st, 2) ? std::string("backlinks") : std::string("related 2");
+    if (r == 98) { int x = rnd(st, 4); return x == 0 ? std::string("broken") : x == 1 ? std::string("orphans") : x == 2 ? std::string("log") : std::string("view c1"); }
     int x = rnd(st, 4);
-    return x == 0 ? string("show") : x == 1 ? string("authors") : x == 2 ? string("ls") : string("props " + docn());
+    return x == 0 ? std::string("show") : x == 1 ? std::string("authors") : x == 2 ? std::string("ls") : std::string("props " + docn());
 }
 
 // ---------------------------------------------------------------- seeded fuzzer
 struct FuzzIn : Input {                        // answers merge prompts and records them
     unsigned int* st; ofstream* f;
-    bool line(string& o) {
+    bool line(std::string& o) {
         o = (rnd(*st, 2) == 0) ? "keep" : "take";
         (*f) << o << "\n"; f->flush();
         return true;
@@ -1860,11 +1720,11 @@ struct FuzzIn : Input {                        // answers merge prompts and reco
     bool isScript() { return false; }
 };
 
-void cmdFuzz(const string& ss, const string& cs) {
+void cmdFuzz(const std::string& ss, const std::string& cs) {
     bool temp; LogFuncs LF(temp);
     int seed, count;
     if (!parseInt(ss, seed) || !parseInt(cs, count)) { LF.usage("fuzz <seed> <count>"); return; }
-    string fname = "fuzz_" + ss + ".txt";
+    std::string fname = "fuzz_" + ss + ".txt";
     ofstream f(fname.c_str());
     if (!f) { LF.printerr("cannot write " + fname); return; }
     unsigned int st = (unsigned int)seed;
@@ -1875,7 +1735,7 @@ void cmdFuzz(const string& ss, const string& cs) {
     fe.exec("check on");
     int ran = 0;
     for (int i = 0; i < count && !fe.halted; i++) {
-        string line = genLine(fe, st);
+        std::string line = genLine(fe, st);
         f << line << "\n"; f.flush();          // written as generated, so a crash can be replayed
         fe.exec(line);
         ran++;
