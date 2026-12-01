@@ -51,7 +51,7 @@ struct LineTree {
         if (n==nullptr) return;
     freeRec(n->left);
     freeRec(n->right);
-    delete n; 
+    deallocate(n);
    }
   static  int getHeight(AvlNode* n) 
    {
@@ -120,6 +120,7 @@ struct LineTree {
    
     AvlNode* insertAfter(AvlNode* anchor, unsigned long long id, const string& text, const string& author) {
         AvlNode* x = new AvlNode(id, text, author);
+        trk::made++;
 
         if (!root) {
             root = x;
@@ -162,7 +163,7 @@ struct LineTree {
         if (!par) root = child; else if (par->left == n)
             par->left = child;
         else par->right = child;
-        delete n;
+        deallocate(n);
         rebalanceUp(par);
     }
    AvlNode* select(int k) const {            
@@ -214,6 +215,7 @@ struct LineTree {
     static AvlNode* clone(AvlNode* n,AvlNode* par) {
         if (n==nullptr) return 0;
        AvlNode* child = new AvlNode(n->id,n->text,n->author);
+       trk::made++;
         child->parent = par;
         child->left = clone(n->left, child);
         child->right = clone(n->right, child);
