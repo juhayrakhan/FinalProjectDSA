@@ -32,7 +32,7 @@ struct FuzzIn;
 class Engine {
 	static void freeFN(FileNode* n) {
 		for (int i = 0; i < n->child.size(); i++) freeFN(n->child[i]);
-		delete n;
+			NoArgument<FileNode>::deallocate(n);
 	}
 	int bpOrder; bool quiet;
 	int tick; unsigned long long nextLine; unsigned int nextFile, nextCommit;
@@ -58,16 +58,16 @@ public:
 		cur(nullptr), 
 		bl(1024, 3), avoided(0), input(nullptr), script(false),
 		checkOn(false), halted(false), exiting(false), checkCount(0), bloomM(32768), bloomK(3),	LF(quiet),
-		root(new FileNode), cwd(root) { // directory to start off
+		root(NoArgument<FileNode>::allocate()), cwd(root) { // directory to start off
 		root->path = "/";
 		paths.put("/", root);
 	}
 	~Engine() {
-		for (int i = 0; i < docs.size(); i++) delete docs[i];
+		for (int i = 0; i < docs.size(); i++) NoArgument<Doc>::deallocate(docs[i]);
 		for (int i = 0; i < commits.nb; i++)
 			for (HashMap<unsigned long long, CommitNode*, HId>::Node* x = commits.b[i]; x; x = x->next)
-				delete x->val;
-		for (int i = 0; i < bin.size(); i++) { freeFN(bin[i]->node); delete bin[i]; }
+				NoArgument<CommitNode>::deallocate(x->val);
+		for (int i = 0; i < bin.size(); i++) { freeFN(bin[i]->node); NoArgument<BinItem>::deallocate(bin[i]); }
 		freeFN(root);
 	}
 	bool isHalted() { return halted; }
@@ -272,7 +272,7 @@ private:
 		return 0;
 	}
 	FileNode* mkNode(FileNode* par, const std::string& name, bool file) {
-		FileNode* n = new FileNode;
+		FileNode* n = NoArgument<FileNode>::allocate();
 		n->name = name; n->file = file; n->parent = par; n->path = joinPath(par, name);
 		par->child.push(n);
 		paths.put(n->path, n);
@@ -463,7 +463,7 @@ private:
 		if (n == root || isAncestorOrSame(n, cwd)) { LF.printerr("cannot remove the root or the current folder"); return; }
 		Doc* bad = firstStaged(n);
 		if (bad) { LF.printerr(bad->node->name + " has staged changes; save or discard first"); return; }
-		BinItem* b = new BinItem;
+		BinItem* b = NoArgument<BinItem>::allocate();
 		b->num = ++binCtr; b->node = n; b->origParent = n->parent->path; b->origName = n->name;
 		binSubtree(n);
 		FileNode* par = n->parent;
@@ -514,7 +514,7 @@ private:
 		relink(node);
 		std::string orig = b->origName, origPar = b->origParent;
 		bin.removeAt(bi);
-		delete b;
+		NoArgument<BinItem>::deallocate(b);
 		std::string msg = "restored " + node->path;
 		if (!avail && !taken) msg += " (its folder " + origPar + " is not available)";
 		else if (!avail && taken) msg += " (its folder is not available; " + orig + " was taken)";
@@ -528,12 +528,12 @@ private:
 	void killSubtree(FileNode* n, int& cnt) {
 		if (n->file && n->doc) { killDoc(n->doc); cnt++; }
 		for (int i = 0; i < n->child.size(); i++) killSubtree(n->child[i], cnt);
-		delete n;
+		NoArgument<FileNode>::deallocate(n);
 	}
 	void cmdEmptyBin() {
 		if (bin.empty()) { LF.print_wline("the bin is empty"); return; }
 		int items = bin.size(), freed = 0;
-		for (int i = 0; i < bin.size(); i++) { killSubtree(bin[i]->node, freed); delete bin[i]; }
+		for (int i = 0; i < bin.size(); i++) { killSubtree(bin[i]->node, freed); NoArgument<BinItem>::deallocate(bin[i]); }
 		bin.clear();
 		LF.print_wline("emptied the bin: " + LF.plural(items, "item") + " deleted permanently, " + LF.plural(freed, "document") + " freed");
 	}
@@ -544,7 +544,7 @@ private:
 
 // ---------------------------------------------------------------- document lifecycle
 	Doc* newDocRaw(FileNode* node) {
-		Doc* d = new Doc;
+		Doc* d = NoArgument<Doc>::allocate();
 		d->id = ++nextFile; d->node = node; d->lastMod = tick;
 		node->doc = d;
 		docs.push(d);
@@ -563,7 +563,7 @@ private:
 		if (d->head) release(d->head);
 		docById.erase(d->id);
 		for (int i = 0; i < docs.size(); i++) if (docs[i] == d) { docs.removeAt(i); break; }
-		delete d;
+		NoArgument<Doc>::deallocate(d);
 	}
 
 	// ---------------------------------------------------------------- applying operations to a tree
@@ -778,7 +778,7 @@ private:
 
 // ---------------------------------------------------------------- commits and reference counts
 	CommitNode* newCommit(CommitNode* p1, CommitNode* p2) {
-		CommitNode* c = new CommitNode;
+		CommitNode* c = NoArgument<CommitNode>::allocate();
 		c->num = ++nextCommit; c->p1 = p1; c->p2 = p2; c->tick = tick;
 		c->depth = p1 ? 1 + getMax(p1->depth, p2 ? p2->depth : 0) : 0;
 		c->bloom = new Bloom(bloomM, bloomK);
@@ -799,7 +799,7 @@ private:
 			if (x->p1) s.push(x->p1);
 			if (x->p2) s.push(x->p2);
 			commits.erase(x->num);
-			delete x;
+			NoArgument<CommitNode>::deallocate(x);
 		}
 	}
 	void setHead(Doc* d, CommitNode* c) {
@@ -1378,7 +1378,9 @@ private:
 				for (int j = 0; j < tk.size(); j++) all.push(tk[j]);
 			}
 			if (all.size() < 3) continue;
-			Sh s; s.d = d; s.set = new HashMap<std::string, char, HStr>; s.list = new DynamicArray<std::string>;
+			Sh s; s.d = d;
+			s.set = NoArgument<HashMap<std::string, char, HStr>>::allocate();
+			s.list = NoArgument<DynamicArray<std::string>>::allocate();
 			for (int j = 0; j + 2 < all.size(); j++) {
 				std::string g = all[j] + " " + all[j + 1] + " " + all[j + 2];
 				if (!s.set->find(g)) { s.set->put(g, 1); s.list->push(g); }
@@ -1419,7 +1421,11 @@ private:
 				LF.print_wline(line);
 			}
 		}
-		for (int i = 0; i < sh.size(); i++) { delete sh[i].bf; delete sh[i].set; delete sh[i].list; }
+		for (int i = 0; i < sh.size(); i++) {
+			NoArgument<Bloom>::deallocate(sh[i].bf);
+			NoArgument<HashMap<std::string, char, HStr>>::deallocate(sh[i].set);
+			NoArgument<DynamicArray<string>>::deallocate(sh[i].list);
+		}
 	}
 	// shingles of A present input B (bloom / exact) and vice versa
 	void pairCounts(Sh& A, Sh& B, long& ab, long& ba, long& eab, long& eba) {
@@ -1540,10 +1546,10 @@ private:
 		for (int i = 0; i < docs.size(); i++) {
 			Doc* d = docs[i];
 			if (d->staged.size() == 0) { sv.push(&d->tree); owned.push(0); }
-			else { LineTree* t = new LineTree; replay(d->head, *t); sv.push(t); owned.push(1); }
+			else { LineTree* t = NoArgument<LineTree>::allocate(); replay(d->head, *t); sv.push(t); owned.push(1); }
 		}
 		bool ok = checkInner(sv);
-		for (int i = 0; i < sv.size(); i++) if (owned[i]) delete sv[i];
+		for (int i = 0; i < sv.size(); i++) if (owned[i]) NoArgument<LineTree>::deallocate(sv[i]);
 		return ok;
 	}
 	bool checkInner(DynamicArray<LineTree*>& sv) {

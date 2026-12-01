@@ -2,6 +2,7 @@
 #include <iostream>
 #include <fstream>
 #include "../basic structures/all.h"
+#include "../tracker.h"
 #include "tokenisehelp.h"
 
 using namespace std;
@@ -28,7 +29,7 @@ struct CommitNode {
 	int refs;                 // child commits + document heads
 	int markA, markB, chk;    // traversal stamps / checker scratch
 	CommitNode() : num(0), p1(0), p2(0), tick(0), depth(0), bloom(0), refs(0), markA(0), markB(0), chk(0) {}
-	~CommitNode() { delete bloom; }
+	~CommitNode() { NoArgument<Bloom>::deallocate(bloom); }
 };
 
 struct Doc;

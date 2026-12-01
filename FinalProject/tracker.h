@@ -7,6 +7,7 @@
 
 #pragma once
 #include <cstdlib>
+#include <iostream>
 #include <cstddef>
 using namespace std;
 #include <new>
@@ -39,3 +40,17 @@ void operator delete(void* p, size_t) noexcept { operator delete(p); }
 void operator delete[](void* p, size_t) noexcept { operator delete(p); }
 void operator delete(void* p, const nothrow_t&) noexcept { operator delete(p); }
 void operator delete[](void* p, const nothrow_t&) noexcept { operator delete(p); }
+
+template <class X>
+struct NoArgument {
+    static X* allocate(int size = 1) {
+        if (size < 0) { cout << "ILLEGAL ALLOCATION"; return nullptr; }
+        if (size == 1) return new X;
+        return new X[size];
+    }
+    static void deallocate(X* val, int size = 1) {
+        if (size < 0) { cout << "ILLEGAL DeALLOCATION"; return; }
+        if (size == 1) delete val;
+        else delete[] val;
+    }
+};
