@@ -6,27 +6,9 @@
 #include <string>
 using namespace std;
 
+/// DONE TIL HERE
+
 void cmdFuzz(const string& ss, const string& cs);
-
-struct LogFuncs {
-	bool& quiet;
-	// ---------------------------------------------------------------- output helpers
-	void printt(const string& s) { if (!quiet) cout << s; }
-
-	void print_wline(const string& s) { if (!quiet) cout << s << "\n"; }
-
-	void printerr(const string& s) { print_wline("error: " + s); }
-
-	void usage(const string& s) { printerr("usage: " + s); }
-
-	string stringifynum(long v) { return to_string(v); }
-
-	string plural(long n, const char* w) { return to_string(n) + " " + w + (n == 1 ? "" : "s"); }
-
-	string lid(unsigned long long v) { return "L" + to_string(v); }
-
-	string cid(unsigned int v) { return "c" + to_string(v); }
-};
 
 struct FuzzIn;
 class Engine {
@@ -53,7 +35,16 @@ class Engine {
 public:
 	/// public stuffs
 	Input* input;
-	Engine(int order, bool q): bpOrder(order), quiet(q), index(order),  // given stuff
+	Engine(int order, bool q) : bpOrder(order), quiet(q), index(order),  // given stuff
+		tick(0), nextLine(0), nextFile(0), nextCommit(0), binCtr(0), stampCtr(0), visitCtr(0), // initial 
+		cur(nullptr), 
+		bl(1024, 3), avoided(0), input(nullptr), script(false),
+		checkOn(false), halted(false), exiting(false), checkCount(0), bloomM(32768), bloomK(3),	LF(quiet),
+		root(allocate<FileNode>()), cwd(root) { // directory to start off
+		root->path = "/";
+		paths.put("/", root);
+	}
+	Engine(): bpOrder(BP_ORDER), quiet(false), index(BP_ORDER),  // given stuff
 		tick(0), nextLine(0), nextFile(0), nextCommit(0), binCtr(0), stampCtr(0), visitCtr(0), // initial 
 		cur(nullptr), 
 		bl(1024, 3), avoided(0), input(nullptr), script(false),
@@ -782,7 +773,7 @@ private:
 		c->num = ++nextCommit; c->p1 = p1; c->p2 = p2; c->tick = tick;
 		c->depth = p1 ? 1 + getMax(p1->depth, p2 ? p2->depth : 0) : 0;
 		c->bloom = new Bloom(bloomM, bloomK);
-		trk::made++;
+		tracker::made++;
 		if (p1) c->bloom->copyFrom(*p1->bloom);       // starts from a copy of the parent's filter
 		if (p2) c->bloom->orWith(*p2->bloom);         // a merge ORs both parents' filters
 		if (p1) p1->refs++;
@@ -1388,7 +1379,7 @@ private:
 			}
 			s.n = s.list->size();
 			s.bf = new Bloom((unsigned int)(10 * s.n), 7);
-			trk::made++;
+			tracker::made++;
 			for (int j = 0; j < s.n; j++) s.bf->add((*s.list)[j]);
 			sh.push(s);
 		}

@@ -120,7 +120,7 @@ struct LineTree {
    
     AvlNode* insertAfter(AvlNode* anchor, unsigned long long id, const string& text, const string& author) {
         AvlNode* x = new AvlNode(id, text, author);
-        trk::made++;
+        tracker::made++;
 
         if (!root) {
             root = x;
@@ -215,7 +215,7 @@ struct LineTree {
     static AvlNode* clone(AvlNode* n,AvlNode* par) {
         if (n==nullptr) return 0;
        AvlNode* child = new AvlNode(n->id,n->text,n->author);
-       trk::made++;
+       tracker::made++;
         child->parent = par;
         child->left = clone(n->left, child);
         child->right = clone(n->right, child);

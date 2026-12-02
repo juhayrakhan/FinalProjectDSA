@@ -91,3 +91,24 @@ public:
 	}
 	bool isScript() { return true; }
 };
+
+
+struct LogFuncs {
+	bool& quiet;
+	// ---------------------------------------------------------------- output helpers
+	void printt(const string& s) { if (!quiet) cout << s; }
+
+	void print_wline(const string& s) { if (!quiet) cout << s << "\n"; }
+
+	void printerr(const string& s) { print_wline("error: " + s); }
+
+	void usage(const string& s) { printerr("usage: " + s); }
+
+	string stringifynum(long v) { return to_string(v); }
+
+	string plural(long n, const char* w) { return to_string(n) + " " + w + (n == 1 ? "" : "s"); }
+
+	string lid(unsigned long long v) { return "L" + to_string(v); }
+
+	string cid(unsigned int v) { return "c" + to_string(v); }
+};
