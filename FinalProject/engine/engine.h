@@ -3,6 +3,7 @@
 // INSIDE the class body (so every function sees every other one).
 #pragma once
 #include "enginedata.h"
+#include "tokenisehelp.h"
 #include <string>
 using namespace std;
 
@@ -773,7 +774,7 @@ private:
 		c->num = ++nextCommit; c->p1 = p1; c->p2 = p2; c->tick = tick;
 		c->depth = p1 ? 1 + getMax(p1->depth, p2 ? p2->depth : 0) : 0;
 		c->bloom = new Bloom(bloomM, bloomK);
-		tracker::made++;
+		track_made++;
 		if (p1) c->bloom->copyFrom(*p1->bloom);       // starts from a copy of the parent's filter
 		if (p2) c->bloom->orWith(*p2->bloom);         // a merge ORs both parents' filters
 		if (p1) p1->refs++;
@@ -1379,7 +1380,7 @@ private:
 			}
 			s.n = s.list->size();
 			s.bf = new Bloom((unsigned int)(10 * s.n), 7);
-			tracker::made++;
+			track_made++;
 			for (int j = 0; j < s.n; j++) s.bf->add((*s.list)[j]);
 			sh.push(s);
 		}

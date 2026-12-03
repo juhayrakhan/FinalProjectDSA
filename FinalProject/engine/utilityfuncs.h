@@ -1,5 +1,6 @@
-#include "utilityfuncs.h"
-
+#pragma once
+#include <string>
+using namespace std;
 int len(const string& s) { return s.size(); }
 
 bool isLetter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }

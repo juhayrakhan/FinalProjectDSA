@@ -35,7 +35,6 @@
     <ClInclude Include="FinalProject\tracker.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="FinalProject\basic structures\utilityfuncs.cpp" />
     <ClCompile Include="FinalProject\main.cpp" />
   </ItemGroup>
   <ItemGroup>
