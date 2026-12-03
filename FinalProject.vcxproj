@@ -28,14 +28,13 @@
     <ClInclude Include="FinalProject\basic structures\hash.h" />
     <ClInclude Include="FinalProject\basic structures\mergesort.h" />
     <ClInclude Include="FinalProject\basic structures\minheap.h" />
-    <ClInclude Include="FinalProject\basic structures\utilityfuncs.h" />
-    <ClInclude Include="FinalProject\core\engine.h" />
-    <ClInclude Include="FinalProject\core\enginedata.h" />
-    <ClInclude Include="FinalProject\core\tokenisehelp.h" />
-    <ClInclude Include="FinalProject\tracker.h" />
+    <ClInclude Include="FinalProject\engine\engine.h" />
+    <ClInclude Include="FinalProject\engine\enginedata.h" />
+    <ClInclude Include="FinalProject\engine\tokenisehelp.h" />
+    <ClInclude Include="FinalProject\engine\tracker.h" />
+    <ClInclude Include="FinalProject\engine\utilityfuncs.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="FinalProject\basic structures\utilityfuncs.cpp" />
     <ClCompile Include="FinalProject\main.cpp" />
   </ItemGroup>
   <ItemGroup>

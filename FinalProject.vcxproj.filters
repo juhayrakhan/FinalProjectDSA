@@ -1,9 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <ClInclude Include="FinalProject\core\engine.h">
-      <Filter>core</Filter>
-    </ClInclude>
     <ClInclude Include="FinalProject\basic structures\avl.h">
       <Filter>basicstructures</Filter>
     </ClInclude>
@@ -14,9 +11,6 @@
       <Filter>basicstructures</Filter>
     </ClInclude>
     <ClInclude Include="FinalProject\basic structures\dynamicarray.h">
-      <Filter>basicstructures</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\basic structures\utilityfuncs.h">
       <Filter>basicstructures</Filter>
     </ClInclude>
     <ClInclude Include="FinalProject\basic structures\all.h">
@@ -34,21 +28,24 @@
     <ClInclude Include="FinalProject\basic structures\minheap.h">
       <Filter>basicstructures</Filter>
     </ClInclude>
-    <ClInclude Include="FinalProject\core\tokenisehelp.h">
-      <Filter>core</Filter>
+    <ClInclude Include="FinalProject\engine\engine.h">
+      <Filter>engine</Filter>
     </ClInclude>
-    <ClInclude Include="FinalProject\core\enginedata.h">
-      <Filter>core</Filter>
+    <ClInclude Include="FinalProject\engine\enginedata.h">
+      <Filter>engine</Filter>
     </ClInclude>
-    <ClInclude Include="FinalProject\tracker.h">
-      <Filter>basicstructures</Filter>
+    <ClInclude Include="FinalProject\engine\tokenisehelp.h">
+      <Filter>engine</Filter>
+    </ClInclude>
+    <ClInclude Include="FinalProject\engine\tracker.h">
+      <Filter>engine</Filter>
+    </ClInclude>
+    <ClInclude Include="FinalProject\engine\utilityfuncs.h">
+      <Filter>engine</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FinalProject\main.cpp" />
-    <ClCompile Include="FinalProject\basic structures\utilityfuncs.cpp">
-      <Filter>basicstructures</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Text Include="FinalProject\tests\bin.txt">
@@ -71,14 +68,14 @@
     </Text>
   </ItemGroup>
   <ItemGroup>
-    <Filter Include="core">
-      <UniqueIdentifier>{1c62d3a9-6083-4c29-a9b4-427338dc738d}</UniqueIdentifier>
-    </Filter>
     <Filter Include="basicstructures">
       <UniqueIdentifier>{6c7f7cde-714b-4384-b281-c5c068c75eb3}</UniqueIdentifier>
     </Filter>
     <Filter Include="tests">
       <UniqueIdentifier>{f51549a0-6aed-4e70-8c83-e4e62aa935a6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="engine">
+      <UniqueIdentifier>{1c62d3a9-6083-4c29-a9b4-427338dc738d}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
 </Project>
