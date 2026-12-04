@@ -1,0 +1,378 @@
+# ==============================================================================
+# PAPERTRAIL ENGINE - EXHAUSTIVE COMMAND & EDGE-CASE TEST SUITE
+# ==============================================================================
+# Run this script using: run test_all_commands.txt
+# Note: It enables invariant checking at the start and tests valid paths, 
+# invalid arguments, edge cases, conflict resolution, cycles, and limits.
+
+# ------------------------------------------------------------------------------
+# 1. INVARIANT CHECKER & BASIC NAVIGATION (check, pwd, mkdir, cd, ls)
+# ------------------------------------------------------------------------------
+check
+check invalid
+check on
+
+pwd
+pwd extra_arg
+
+cd ..
+cd /nonexistent
+mkdir
+mkdir invalid/name
+mkdir too_long_folder_name_exceeding_32_characters_limit
+mkdir docs
+mkdir docs
+mkdir archive
+mkdir temp_folder
+
+ls invalid_sort
+ls name invalid_dir
+ls
+ls name asc
+ls name desc
+ls modified asc
+ls modified desc
+ls size asc
+ls size desc
+ls ext asc
+ls ext desc
+ls asc
+ls desc
+
+cd docs
+pwd
+cd ..
+pwd
+cd /docs
+pwd
+cd /
+
+# ------------------------------------------------------------------------------
+# 2. DOCUMENT CREATION, OPENING, PROPERTIES & STARRING (new, open, star, unstar, props)
+# ------------------------------------------------------------------------------
+new
+new invalid*name
+new notes.txt
+new notes.txt
+new readme.md
+new script.py
+new no_ext_file
+
+# Error cases for open, star, unstar, props
+open
+open nonexistent.txt
+open docs
+
+star
+star nonexistent.txt
+star docs
+star notes.txt
+star notes.txt
+unstar
+unstar nonexistent.txt
+unstar readme.md
+unstar notes.txt
+
+props
+props nonexistent.txt
+props docs
+props notes.txt
+props no_ext_file
+
+# Check ls sorting with starred files and folders mixed
+star readme.md
+ls name asc
+ls ext desc
+
+# ------------------------------------------------------------------------------
+# 3. BLOCKLIST & FILTER TESTING (block, unblock, blocked, fptest)
+# ------------------------------------------------------------------------------
+block
+block invalid!word
+block spam
+block spam
+block Malware
+blocked
+
+unblock
+unblock notblocked
+unblock malware
+blocked
+
+fptest
+fptest invalid 100 3 10
+fptest bloom 0 3 10
+fptest bloom 100 0 10
+fptest bloom 100 3 -1
+fptest bloom 1024 3 50
+fptest counting 1024 3 50
+
+# ------------------------------------------------------------------------------
+# 4. EDITING, STAGING, SAVING & DISCARDING (as, show, authors, tac, save, discard)
+# ------------------------------------------------------------------------------
+# Commands when no document is open
+show
+authors
+save
+discard
+as alice add "hello"
+
+open notes.txt
+
+# Invalid 'as' syntax and edge cases
+as
+as alice
+as alice unknown_sub
+as invalid_author_name_too_long add "hello"
+as invalid!author add "hello"
+as alice add
+as alice add unquoted text
+as alice add "unclosed quote
+as alice add "line exceeding 200 characters: 1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890"
+as alice insert abc "text"
+as alice insert 0 "out of bounds"
+as alice insert 5 "out of bounds"
+as alice edit 1 "no lines yet"
+as alice delete 1
+
+# Valid staging operations (including escaped quotes and blocked word warnings)
+as alice add "First line of notes with \"escaped quotes\" and spam"
+as bob add "Second line referencing [[readme.md]] and [[missing_doc.txt]]"
+as carol insert 2 "Inserted middle line by carol"
+as alice edit 1 "Edited first line by alice (still has spam)"
+as bob add "Temporary line to be deleted"
+as bob delete 4
+
+show
+authors
+tac
+tac nonexistent.txt
+tac docs
+tac notes.txt
+
+# Discard staged changes, verify, then re-apply and save
+discard
+discard
+show
+
+as alice add "First line of notes with spam"
+as bob add "Second line referencing [[readme.md]] and [[missing_doc.txt]]"
+as carol insert 2 "Inserted middle line by carol"
+save
+save
+
+show
+authors
+tac notes.txt
+
+# Check modified & size sorting now that notes.txt has content
+ls modified desc
+ls size desc
+
+# ------------------------------------------------------------------------------
+# 5. EMBEDS & CYCLE DETECTION (as <author> embed)
+# ------------------------------------------------------------------------------
+open readme.md
+as alice add "Readme header"
+# Self-embed cycle check
+as alice embed readme.md
+# Valid embed
+as alice embed notes.txt
+# Unresolved embed
+as alice embed future_doc.txt
+save
+show
+
+# Create mutual cycle attempt (notes.txt -> readme.md while readme.md -> notes.txt)
+open notes.txt
+as alice embed readme.md
+# Test deferred cycle detection on save via raw text embed
+as alice add "{{embed:readme.md}}"
+save
+discard
+
+# Heal unresolved embed by creating future_doc.txt
+new future_doc.txt
+open future_doc.txt
+as bob add "I am the healed future document!"
+save
+open readme.md
+show
+
+# ------------------------------------------------------------------------------
+# 6. VERSION HISTORY, FORKING & MERGING (log, view, fork, common, merge)
+# ------------------------------------------------------------------------------
+open notes.txt
+log
+view
+view invalid
+view c999
+view c1
+view c2
+
+# Forking error cases
+fork
+fork nonexistent.txt new_fork.txt
+fork notes.txt invalid*name
+fork notes.txt notes.txt
+
+# Stage change to test fork blocking
+as alice add "Uncommitted line"
+fork notes.txt branch_notes.txt
+discard
+
+# Valid fork
+fork notes.txt branch_notes.txt
+common
+common nonexistent.txt notes.txt
+common notes.txt branch_notes.txt
+
+# Diverge both documents to create clean merges and conflicts
+open notes.txt
+as alice edit 1 "Main branch edit on line 1"
+as alice add "Main branch exclusive line"
+save
+
+open branch_notes.txt
+as bob edit 1 "Branch edit on line 1 (conflict!)"
+as bob delete 3
+as bob add "Branch exclusive line with [[notes.txt]]"
+save
+
+common notes.txt branch_notes.txt
+
+# Merge error cases
+merge
+merge branch_notes.txt branch_notes.txt
+merge branch_notes.txt wrong_keyword notes.txt
+merge notes.txt into notes.txt
+merge nonexistent.txt into notes.txt
+
+# Merge conflict resolution test 1: ABORT
+merge branch_notes.txt into notes.txt
+abort
+
+# Merge conflict resolution test 2: KEEP & TAKE
+# Line 1 has edit vs edit conflict -> choose keep
+# Line 3 has delete vs untouched (applies cleanly)
+merge branch_notes.txt into notes.txt
+keep
+
+open notes.txt
+show
+log
+
+# Merge again when already up to date
+merge branch_notes.txt into notes.txt
+
+# Create edit vs delete conflict and resolve with TAKE
+open branch_notes.txt
+as carol edit 2 "Carol edits line 2 on branch"
+save
+open notes.txt
+as alice delete 2
+save
+merge branch_notes.txt into notes.txt
+take
+open notes.txt
+show
+
+# ------------------------------------------------------------------------------
+# 7. GRAPH QUERIES, SEARCH & SIMILARITY (search, backlinks, related, broken, orphans, similar)
+# ------------------------------------------------------------------------------
+search
+search invalid!word
+search *
+search nonmatchingword
+search notes
+search branch
+search edit*
+search li*
+
+# Link graph queries
+backlinks
+related
+related 0
+related -1
+related 2
+
+broken
+orphans
+
+# Similarity checker (needs >= 3 words per doc)
+similar
+similar 0
+similar 3 150
+similar 5 10
+similar 2 80
+
+# ------------------------------------------------------------------------------
+# 8. RECYCLE BIN, RESTORE & PERMANENT DELETION (rm, bin, restore, emptybin)
+# ------------------------------------------------------------------------------
+bin
+emptybin
+
+rm
+rm /
+rm nonexistent.txt
+
+# Try removing folder while inside it
+cd /docs
+rm /docs
+cd /
+
+# Try removing file with staged changes
+open script.py
+as alice add "print('staged')"
+rm script.py
+discard
+
+# Move files and folders to bin
+mkdir /docs/sub
+new /docs/sub/nested.txt
+open /docs/sub/nested.txt
+as alice add "Nested file content"
+save
+
+rm script.py
+rm /docs
+bin
+
+# Check broken links after readme.md's target or similar is binned
+rm future_doc.txt
+broken
+
+# Restore error cases
+restore
+restore abc
+restore 999
+
+# Restore item 1 (script.py)
+restore 1
+
+# Create name collision before restoring item 3 (future_doc.txt)
+new future_doc.txt
+restore 3
+bin
+
+# Empty remaining items in bin (/docs folder and its nested doc)
+emptybin
+bin
+ls
+
+# ------------------------------------------------------------------------------
+# 9. NESTED SCRIPT EXECUTION & FUZZER (run, fuzz)
+# ------------------------------------------------------------------------------
+run
+run nonexistent_script.txt
+
+fuzz
+fuzz abc 10
+fuzz 42 25
+
+# ------------------------------------------------------------------------------
+# 10. FINISH INVARIANT CHECK & EXIT (check off, exit)
+# ------------------------------------------------------------------------------
+check off
+exit extra_arg
+exit

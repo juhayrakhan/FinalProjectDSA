@@ -38,12 +38,7 @@
     <ClCompile Include="FinalProject\main.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <Text Include="FinalProject\tests\bin.txt" />
-    <Text Include="FinalProject\tests\food.txt" />
-    <Text Include="FinalProject\tests\merge_a.txt" />
-    <Text Include="FinalProject\tests\merge_b.txt" />
-    <Text Include="FinalProject\tests\merge_c.txt" />
-    <Text Include="FinalProject\tests\misc.txt" />
+    <Text Include="FinalProject\tests.txt" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>

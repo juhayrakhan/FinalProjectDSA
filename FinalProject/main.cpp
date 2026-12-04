@@ -5,7 +5,7 @@ using namespace std;
 
 void runEngine() {
 	Engine e;
-	TerminalInput si;
+	FileInput si("tests.txt");
 	e.run(si);
 }
 

@@ -136,9 +136,9 @@ public:
 			if (!script) { LF.printt(crumb() + " $ "); if (!quiet) cout.flush(); }
 			if (!src.line(line)) { if (!script) LF.print_wline(""); exiting = script ? exiting : true; break; }
 			int s = 0;
-			while (s < len(line) && (line[s] == ' ' || line[s] == '\t')) s++;
-			if (s >= len(line) || line[s] == '#') continue;           // blank / comment: no echo, no tick
-			if (script) LF.print_wline(crumb() + " $ " + line);
+			while (s < line.size() && (line[s] == ' ' || line[s] == '\t')) s++;
+			if (s >= line.size() || line[s] == '#') continue;           // blank / comment: no echo, no tick
+			if (script) LF.print_wline("\033[38;5;153m"+crumb() + " $ " + line+ "\033[0m");
 			execute(line);
 		}
 		input = saveIn; script = saveScript;
@@ -161,12 +161,12 @@ private:
 		if (cur) seg.push(cur->node->name);
 		string full;
 		for (int i = 0; i < seg.size(); i++) { if (i) full += " > "; full += seg[i]; }
-		if (len(full) <= 40) return full;
+		if (full.size() <= 40) return full;
 		// "root > ... > " is 13 characters; keep as many trailing segments as still fit input 40
 		int best = 1;
 		for (int k = 1; k < seg.size(); k++) {
 			int L = 0;
-			for (int i = seg.size() - k; i < seg.size(); i++) { if (i > seg.size() - k) L += 3; L += len(seg[i]); }
+			for (int i = seg.size() - k; i < seg.size(); i++) { if (i > seg.size() - k) L += 3; L += seg[i].size(); }
 			if (13 + L <= 40) best = k; else break;
 		}
 		string r = "root > ... > ";
@@ -177,7 +177,7 @@ private:
 	// ---------------------------------------------------------------- command line parsing
 	// words are split on blanks; a word that starts with '"' begins the quoted tail
 	void split(const string& s, DynamicArray<string>& t, string& tail) {
-		int i = 0, n = len(s);
+		int i = 0, n = s.size();
 		while (i < n) {
 			while (i < n && (s[i] == ' ' || s[i] == '\t' || s[i] == '\r')) i++;
 			if (i >= n) break;
@@ -197,14 +197,14 @@ private:
 	int parseQuoted(const string& tail, string& out) {
 		if (tail.empty() || tail[0] != '"') return 1;
 		string r; int i = 1; bool closed = false;
-		while (i < len(tail)) {
+		while (i < tail.size()) {
 			char c = tail[i];
-			if (c == '\\' && i + 1 < len(tail) && tail[i + 1] == '"') { r += '"'; i += 2; continue; }
+			if (c == '\\' && i + 1 < tail.size() && tail[i + 1] == '"') { r += '"'; i += 2; continue; }
 			if (c == '"') { closed = true; i++; break; }
 			r += c; i++;
 		}
-		if (!closed || i < len(tail)) return 1;
-		if (len(r) > 200) return 2;
+		if (!closed || i < tail.size()) return 1;
+		if (r.size() > 200) return 2;
 		out = r;
 		return 0;
 	}
@@ -221,7 +221,7 @@ private:
 		if (!input) return false;
 		while (input->line(a)) {
 			int s = 0;
-			while (s < len(a) && (a[s] == ' ' || a[s] == '\t')) s++;
+			while (s < a.size() && (a[s] == ' ' || a[s] == '\t')) s++;
 			string tr = a.substr(s);
 			while (!tr.empty() && (tr[tr.size() - 1] == ' ' || tr[tr.size() - 1] == '\t')) tr.erase(tr.size() - 1);
 			if (script && (tr.empty() || tr[0] == '#')) continue;   // skipped silently, no tick
@@ -246,16 +246,16 @@ private:
 
 // ---------------------------------------------------------------- names and paths
 	static bool validName(const string& s) {
-		if (s.empty() || len(s) > 32) return false;
-		for (int i = 0; i < len(s); i++) {
+		if (s.empty() || s.size() > 32) return false;
+		for (int i = 0; i < s.size(); i++) {
 			char c = s[i];
 			if (!(isCharacter(c) || c == '.' || c == '_' || c == '-')) return false;
 		}
 		return true;
 	}
 	bool validAuthor(const string& s) {
-		if (s.empty() || len(s) > 16) return false;
-		for (int i = 0; i < len(s); i++) if (!isCharacter(s[i])) return false;
+		if (s.empty() || s.size() > 16) return false;
+		for (int i = 0; i < s.size(); i++) if (!isCharacter(s[i])) return false;
 		return true;
 	}
 	static string joinPath(FileNode* par, const string& name) { return par->path == "/" ? "/" + name : par->path + "/" + name; }
@@ -273,9 +273,9 @@ private:
 	// splits s on '/' into seg; with dots, "." is ignored and ".." pops (false if it leaves the root)
 	static bool pushSegs(const string& s, DynamicArray<string>& seg, bool dots) {
 		int i = 0;
-		while (i <= len(s)) {
+		while (i <= s.size()) {
 			int j = s.find('/', i);
-			if (j < 0) j = len(s);
+			if (j < 0) j = s.size();
 			string piece = s.substr(i, j - i);
 			i = j + 1;
 			if (piece.empty() || piece == ".") continue;
@@ -364,7 +364,7 @@ private:
 	static string extOf(const string& n) { int k = n.rfind('.'); return k < 0 ? string("") : n.substr(k + 1); }
 	long docBytes(Doc* d) {
 		long s = 0;
-		for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x)) s += len(x->text) + 1;
+		for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x)) s += x->text.size() + 1;
 		return s;
 	}
 	long keystringifynum(FileNode* f, int key) { return key == 1 ? (long)f->doc->lastMod : docBytes(f->doc); }
@@ -491,7 +491,7 @@ private:
 	}
 	void cmdRestore(const string& a) {
 		int k;
-		if (!parseInt(a, k)) { LF.usage("restore <n>"); return; }
+		if (!integerr(a, k)) { LF.usage("restore <n>"); return; }
 		int bi = -1;
 		for (int i = 0; i < bin.size(); i++) if (bin[i]->num == k) bi = i;
 		if (bi < 0) { LF.printerr("the bin has no item " + a); return; }
@@ -608,7 +608,7 @@ private:
 		Doc* d = cur;
 		if (sub == "embed") { cmdEmbed(d, currentauthor, t[3]); return; }
 		int n = 0;
-		if (sub != "add" && !parseInt(t[3], n)) { LF.usage(us); return; }
+		if (sub != "add" && !integerr(t[3], n)) { LF.usage(us); return; }
 		string text;
 		if (hasText) {
 			if (t.size() > need) { LF.printerr("text must be inside double quotes"); return; }
@@ -654,7 +654,7 @@ private:
 	void cmdEmbed(Doc* d, const string& currentauthor, const string& name) {
 		if (!validRef(name)) { LF.printerr("invalid name \"" + name + "\""); return; }
 		string text = "{{embed:" + name + "}}";
-		if (len(text) > 200) { LF.printerr("line text is longer than 200 characters"); return; }
+		if (text.size() > 200) { LF.printerr("line text is longer than 200 characters"); return; }
 		if (d->tree.size() >= 5000) { LF.printerr("limit of 5000 lines per document reached"); return; }
 		Doc* tg = docAt(absRef(d, name));
 		string cyc;
@@ -859,7 +859,7 @@ private:
 	void cmdView(const string& a) {
 		if (!cur) { LF.printerr("no document is open"); return; }
 		int k = 0;
-		bool ok = len(a) > 1 && a[0] == 'c' && parseInt(a.substr(1), k);
+		bool ok = a.size() > 1 && a[0] == 'c' && integerr(a.substr(1), k);
 		if (!ok) { LF.usage("view <commit>"); return; }
 		CommitNode* found = 0;
 		for (CommitNode* c = cur->head; c; c = c->p1) if (c->num == k) found = c;
@@ -1057,10 +1057,10 @@ private:
 		if (t.empty()) return false;
 		if (t[0] != '/') return validName(t);
 		int i = 1;
-		if (i >= len(t)) return false;
-		while (i <= len(t)) {
+		if (i >= t.size()) return false;
+		while (i <= t.size()) {
 			int j = t.find('/', i);
-			if (j < 0) j = len(t);
+			if (j < 0) j = t.size();
 			if (!validName(t.substr(i, j - i))) return false;
 			i = j + 1;
 		}
@@ -1078,7 +1078,7 @@ private:
 		for (;;) {
 			int a = text.find(op, i);
 			if (a < 0) break;
-			int s = a + len(op);
+			int s = a + op.size();
 			int e = text.find(cl, s);
 			if (e < 0) break;
 			string t = text.substr(s, e - s);
@@ -1274,7 +1274,7 @@ private:
 		string w = arg; bool prefix = false;
 		if (!w.empty() && w[w.size() - 1] == '*') { prefix = true; w.erase(w.size() - 1); }
 		bool good = !w.empty();
-		for (int i = 0; i < len(w); i++) if (!isCharacter(w[i])) good = false;
+		for (int i = 0; i < w.size(); i++) if (!isCharacter(w[i])) good = false;
 		if (!good) { LF.printerr("search takes one word or a prefix ending input *"); return; }
 		w = toLowercase(w);
 		int live = 0, passed = 0;
@@ -1324,7 +1324,7 @@ private:
 	}
 	void cmdRelated(const string& a) {
 		int h;
-		if (!parseInt(a, h) || h < 1) { LF.usage("related <h>"); return; }
+		if (!integerr(a, h) || h < 1) { LF.usage("related <h>"); return; }
 		if (!cur) { LF.printerr("no document is open"); return; }
 		int st = ++visitCtr;
 		CircularQueue<Doc*> q; CircularQueue<int> dist;
@@ -1360,7 +1360,7 @@ private:
 	struct Sh { Doc* d; int n; Bloom* bf; HashMap<string, char, HStr>* set; DynamicArray<string>* list; };
 	void cmdSimilar(DynamicArray<string>& t) {
 		int k, pct = 80;
-		if (!parseInt(t[1], k) || k < 1 || (t.size() > 2 && (!parseInt(t[2], pct) || pct > 100))) { LF.usage("similar <k> [percent]"); return; }
+		if (!integerr(t[1], k) || k < 1 || (t.size() > 2 && (!integerr(t[2], pct) || pct > 100))) { LF.usage("similar <k> [percent]"); return; }
 		DynamicArray<Sh> sh;
 		for (int i = 0; i < docs.size(); i++) {
 			Doc* d = docs[i];
@@ -1408,7 +1408,7 @@ private:
 				long bn, bd, en, ed;
 				pickPair(ab, A.n, ba, B.n, bn, bd);
 				pickPair(eab, A.n, eba, B.n, en, ed);
-				string line = LF.stringifynum(rank) + " " + dispName(A.d) + " " + dispName(B.d) + " " + LF.stringifynum(pctRound(bn, bd)) + "% " + LF.stringifynum(pctRound(en, ed)) + "%";
+				string line = LF.stringifynum(rank) + " " + dispName(A.d) + " " + dispName(B.d) + " " + LF.stringifynum(nearestwhole(bn, bd)) + "% " + LF.stringifynum(nearestwhole(en, ed)) + "%";
 				DynamicArray<CommitNode*> la, lb; CommitNode* lca; int sa, sb;
 				lcaOf(A.d, B.d, lca, la, lb, sa, sb);
 				if (lca) line += " fork-related (LCA " + LF.cid(lca->num) + ")";
@@ -1440,7 +1440,7 @@ private:
 	// ---------------------------------------------------------------- blocklist (Section 5.11)
 	bool blockedWordOk(const string& w) {
 		if (w.empty()) return false;
-		for (int i = 0; i < len(w); i++) if (!isCharacter(w[i])) return false;
+		for (int i = 0; i < w.size(); i++) if (!isCharacter(w[i])) return false;
 		return true;
 	}
 	bool isBlockedTok(const string& tok) {            // counting filter input front of the exact set
@@ -1484,7 +1484,7 @@ private:
 	void cmdFptest(const string& kind, const string& ms, const string& ks, const string& ns) {
 		int m, k, n;
 		bool counting = kind == "counting";
-		if ((kind != "bloom" && !counting) || !parseInt(ms, m) || !parseInt(ks, k) || !parseInt(ns, n) ||
+		if ((kind != "bloom" && !counting) || !integerr(ms, m) || !integerr(ks, k) || !integerr(ns, n) ||
 			m < 1 || k < 1 || n < 0 || m > 20000000 || k > 64) {
 			LF.usage("fptest <bloom|counting> <m> <k> <n>"); return;
 		}
@@ -1727,7 +1727,7 @@ struct FuzzIn : Input {                        // answers merge prompts and reco
 void cmdFuzz(const string& ss, const string& cs) {
 	bool temp; LogFuncs LF(temp);
 	int seed, count;
-	if (!parseInt(ss, seed) || !parseInt(cs, count)) { LF.usage("fuzz <seed> <count>"); return; }
+	if (!integerr(ss, seed) || !integerr(cs, count)) { LF.usage("fuzz <seed> <count>"); return; }
 	string fname = "fuzz_" + ss + ".txt";
 	ofstream f(fname.c_str());
 	if (!f) { LF.printerr("cannot write " + fname); return; }

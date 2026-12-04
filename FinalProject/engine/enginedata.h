@@ -65,10 +65,9 @@ struct Delta { int k; string path; int d; };
 struct Touch { int kind; unsigned long long prev; };
 
 class Input {
-public: // source of command lines (keyboard, script, fuzzer answers)
+public:
 	virtual bool line(string& out) = 0;
 	virtual bool isScript() = 0;
-	virtual ~Input() {}
 };
 class TerminalInput : public Input {
 public:
@@ -82,32 +81,16 @@ public:
 class FileInput : public Input {
 public:
 	ifstream f; bool ok;
-	FileInput(const string& path) : f(path.c_str()) { ok = f.is_open(); }
+	FileInput(const string& path) : f(path.c_str()) {
+		ok = f.is_open(); bool x = false;
+		LogFuncs f(x);
+		if (!ok) f.printerr(path + " not opened.");
+	}
 	bool line(string& out) {
 		if (!getline(f, out)) return false;
 		if (!out.empty() && out[out.size() - 1] == '\r') out.erase(out.size() - 1);
 		return true;
 	}
 	bool isScript() { return true; }
-};
 
-
-struct LogFuncs {
-	bool& quiet;
-	// ---------------------------------------------------------------- output helpers
-	void printt(const string& s) { if (!quiet) cout << s; }
-
-	void print_wline(const string& s) { if (!quiet) cout << s << "\n"; }
-
-	void printerr(const string& s) { print_wline("error: " + s); }
-
-	void usage(const string& s) { printerr("usage: " + s); }
-
-	string stringifynum(long v) { return to_string(v); }
-
-	string plural(long n, const char* w) { return to_string(n) + " " + w + (n == 1 ? "" : "s"); }
-
-	string lid(unsigned long long v) { return "L" + to_string(v); }
-
-	string cid(unsigned int v) { return "c" + to_string(v); }
 };

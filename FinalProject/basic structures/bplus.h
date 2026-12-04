@@ -238,8 +238,8 @@ struct BPlus {
 
     // ---------------------------------------------------------------- range scan / bulk
     static bool startsWith(const string& k, const string& pre) {
-        if (len(k) < len(pre)) return false;
-        for (int i = 0; i < len(pre); i++) if (k[i] != pre[i]) return false;
+        if (k.size() < pre.size()) return false;
+        for (int i = 0; i < pre.size(); i++) if (k[i] != pre[i]) return false;
         return true;
     }
     // appends every posting of every key that starts with `pre` (walks the leaf links)

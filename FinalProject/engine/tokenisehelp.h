@@ -30,13 +30,3 @@ void distinctTok(const string& s, DynamicArray<string>& out) {
 	for (int i = 0; i < all.size(); i++) if (!hasTok(out, all[i])) out.push(all[i]);
 }
 
-// percentage rounded to a whole number, halves up
-int pctRound(long num, long den) { return den <= 0 ? 0 : ((200 * num + den) / (2 * den)); }
-
-bool parseInt(const string& s, int& out) {
-	if (s.empty() || s.size() > 9) return false;
-	int v = 0;
-	for (int i = 0; i < len(s); i++) { if (!isDigit(s[i])) return false; v = v * 10 + (s[i] - '0'); }
-	out = v;
-	return true;
-}
