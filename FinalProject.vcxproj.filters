@@ -28,11 +28,21 @@
     <ClInclude Include="FinalProject\basic structures\minheap.h">
       <Filter>basicstructures</Filter>
     </ClInclude>
-    <ClInclude Include="FinalProject\engine\engine.h" />
-    <ClInclude Include="FinalProject\engine\enginedata.h" />
-    <ClInclude Include="FinalProject\engine\tokenisehelp.h" />
-    <ClInclude Include="FinalProject\engine\tracker.h" />
-    <ClInclude Include="FinalProject\engine\utilityfuncs.h" />
+    <ClInclude Include="FinalProject\engine\engine.h">
+      <Filter>engine</Filter>
+    </ClInclude>
+    <ClInclude Include="FinalProject\engine\enginedata.h">
+      <Filter>engine</Filter>
+    </ClInclude>
+    <ClInclude Include="FinalProject\engine\tokenisehelp.h">
+      <Filter>engine</Filter>
+    </ClInclude>
+    <ClInclude Include="FinalProject\engine\tracker.h">
+      <Filter>engine</Filter>
+    </ClInclude>
+    <ClInclude Include="FinalProject\engine\utilityfuncs.h">
+      <Filter>basicstructures</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FinalProject\main.cpp" />
