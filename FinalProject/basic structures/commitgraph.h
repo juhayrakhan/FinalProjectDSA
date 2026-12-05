@@ -1,5 +1,4 @@
 #pragma once
-#pragma once
 #include "bloom.h"
 #include "circularqueue.h"
 #include "dynamicarray.h"
@@ -40,45 +39,61 @@ class CommitDAG {
 	unsigned int bloomM, bloomK;
 
 public:
-	void retain(CommitNode* c) { if (c) c->refs++; }
-	CommitDAG(unsigned int m = 32768, unsigned int k = 3)
-		: nextCommit(0), stampCtr(0), bloomM(m), bloomK(k) {
+	void retain(CommitNode* c) {
+		if (c != nullptr) c->refs = c->refs + 1;
 	}
+	CommitDAG(unsigned int m = 32768, unsigned int k = 3)
+		: nextCommit(0), stampCtr(0), bloomM(m), bloomK(k) {}
 
 	~CommitDAG() {
-		for (int i = 0; i < commits.nb; i++) {
-			for (HashMap<unsigned long long, CommitNode*, HId>::Node* x = commits.b[i]; x; x = x->next) {
+		int i = 0;
+		while (i < commits.nb) {
+			HashMap<unsigned long long, CommitNode*, HId>::Node* x = commits.b[i];
+			while (x != nullptr) {
 				deallocate(x->val);
+				x = x->next;
 			}
+			i++;
 		}
 	}
 
 	CommitNode* create(CommitNode* p1, CommitNode* p2, int tick) {
 		CommitNode* c = allocate<CommitNode>();
-		c->num = ++nextCommit;
+		nextCommit++;
+		c->num = nextCommit;
 		c->p1 = p1;
 		c->p2 = p2;
-		c->clock = tick;
-		c->depth = p1 ? 1 + max(p1->depth, p2 ? p2->depth : 0) : 0;
+		c->tick = tick;
+		c->depth = 0;
+		if (p1 != nullptr) {
+			int deeper = p1->depth;
+			if (p2 != nullptr && p2->depth > deeper) deeper = p2->depth;
+			c->depth = deeper + 1;
+		}
 		c->bloom = new Bloom(bloomM, bloomK);
 		track::made++;
-		if (p1) c->bloom->copyFrom(*p1->bloom);
-		if (p2) c->bloom->orWith(*p2->bloom);
-		if (p1) p1->refs++;
-		if (p2) p2->refs++;
+		if (p1 != nullptr) {
+			c->bloom->copyFrom(*p1->bloom);
+			p1->refs++;
+		}
+		if (p2 != nullptr) {
+			c->bloom->orWith(*p2->bloom);
+			p2->refs++;
+		}
 		commits.put(c->num, c);
 		return c;
 	}
 
 	void release(CommitNode* c) {
-		if (!c) return;
+		if (c == nullptr) return;
 		Stack<CommitNode*> s;
 		s.push(c);
 		while (!s.empty()) {
 			CommitNode* x = s.pop();
-			if (--x->refs > 0) continue;
-			if (x->p1) s.push(x->p1);
-			if (x->p2) s.push(x->p2);
+			x->refs--;
+			if (x->refs > 0) continue;
+			if (x->p1 != nullptr) s.push(x->p1);
+			if (x->p2 != nullptr) s.push(x->p2);
 			commits.erase(x->num);
 			deallocate(x);
 		}
@@ -86,21 +101,23 @@ public:
 
 	CommitNode* find(unsigned int num) const {
 		CommitNode** p = commits.find(num);
-		return p ? *p : nullptr;
+		if (p == nullptr) return nullptr;
+		return *p;
 	}
 
 	int stampAncestors(CommitNode* head, int which, DynamicArray<CommitNode*>* outList) {
-		int st = ++stampCtr;
+		stampCtr++;
+		int st = stampCtr;
 		Stack<CommitNode*> s;
 		s.push(head);
 		while (!s.empty()) {
 			CommitNode* c = s.pop();
-			int& m = which ? c->markB : c->markA;
+			int& m = (which == 0) ? c->markA : c->markB;
 			if (m == st) continue;
 			m = st;
-			if (outList) outList->push(c);
-			if (c->p1) s.push(c->p1);
-			if (c->p2) s.push(c->p2);
+			if (outList != nullptr) outList->push(c);
+			if (c->p1 != nullptr) s.push(c->p1);
+			if (c->p2 != nullptr) s.push(c->p2);
 		}
 		return st;
 	}
@@ -110,19 +127,22 @@ public:
 		stampA = stampAncestors(headA, 0, &listA);
 		stampB = stampAncestors(headB, 1, &listB);
 		lca = nullptr;
-		for (int i = 0; i < listA.size(); i++) {
+		int i = 0;
+		while (i < listA.size()) {
 			CommitNode* c = listA[i];
+			i++;
 			if (c->markB != stampB) continue;
-			if (!lca || c->depth > lca->depth || (c->depth == lca->depth && c->num < lca->num)) {
-				lca = c;
-			}
+			if (lca == nullptr) lca = c;
+			else if (c->depth > lca->depth) lca = c;
+			else if (c->depth == lca->depth && c->num < lca->num) lca = c;
 		}
 	}
 
 	void applyOpForward(AVLTree& t, const Operation& o) {
 		if (o.type == OP_INS) {
-			AvlNode* a = o.anchor ? t.find(o.anchor) : 0;
-			if (o.anchor && !a) a = t.last();
+			AvlNode* a = 0;
+			if (o.anchor != 0) a = t.find(o.anchor);
+			if (o.anchor != 0 && a == 0) a = t.last();
 			t.insertAfter(a, o.id, o.newText, o.currentauthor);
 		}
 		else if (o.type == OP_DEL) {
@@ -141,8 +161,9 @@ public:
 			if (n) t.erase(n);
 		}
 		else if (o.type == OP_DEL) {
-			AvlNode* a = o.anchor ? t.find(o.anchor) : 0;
-			if (o.anchor && !a) a = t.last();
+			AvlNode* a = 0;
+			if (o.anchor != 0) a = t.find(o.anchor);
+			if (o.anchor != 0 && a == 0) a = t.last();
 			t.insertAfter(a, o.id, o.oldText, o.originalauthor);
 		}
 		else {
@@ -153,7 +174,11 @@ public:
 
 	void replay(CommitNode* head, AVLTree& targetTree) {
 		Stack<CommitNode*> s;
-		for (CommitNode* c = head; c; c = c->p1) s.push(c);
+		CommitNode* walk = head;
+		while (walk != nullptr) {
+			s.push(walk);
+			walk = walk->p1;
+		}
 		while (!s.empty()) {
 			CommitNode* c = s.pop();
 			for (int i = 0; i < c->ops.size(); i++) {
@@ -163,37 +188,56 @@ public:
 	}
 
 	void resetCheckCounts() {
-		for (int i = 0; i < commits.nb; i++)
-			for (HashMap<unsigned long long, CommitNode*, HId>::Node* x = commits.b[i]; x; x = x->next)
+		int i = 0;
+		while (i < commits.nb) {
+			HashMap<unsigned long long, CommitNode*, HId>::Node* x = commits.b[i];
+			while (x != nullptr) {
 				x->val->chk = 0;
+				x = x->next;
+			}
+			i++;
+		}
 	}
 
 	bool verifyStructure(LogFuncs& LF, string& failName, string& failDetail) const {
-		for (int i = 0; i < commits.nb; i++) {
-			for (HashMap<unsigned long long, CommitNode*, HId>::Node* x = commits.b[i]; x; x = x->next) {
+		int i = 0;
+		while (i < commits.nb) {
+			HashMap<unsigned long long, CommitNode*, HId>::Node* x = commits.b[i];
+			while (x != nullptr) {
 				CommitNode* c = x->val;
-				int want = c->p1 ? 1 + max(c->p1->depth, c->p2 ? c->p2->depth : 0) : 0;
+				int want = 0;
+				if (c->p1 != nullptr) {
+					int deeper = c->p1->depth;
+					if (c->p2 != nullptr && c->p2->depth > deeper) deeper = c->p2->depth;
+					want = deeper + 1;
+				}
 				if (c->depth != want) {
 					failName = "dag-depth";
 					failDetail = LF.cid(c->num) + " has depth " + LF.stringifynum(c->depth) + ", expected " + LF.stringifynum(want);
 					return false;
 				}
-				if (c->p1) c->p1->chk++;
-				if (c->p2) c->p2->chk++;
+				if (c->p1 != nullptr) c->p1->chk++;
+				if (c->p2 != nullptr) c->p2->chk++;
+				x = x->next;
 			}
+			i++;
 		}
 		return true;
 	}
 
 	bool verifyRefCounts(LogFuncs& LF, string& failName, string& failDetail) const {
-		for (int i = 0; i < commits.nb; i++) {
-			for (HashMap<unsigned long long, CommitNode*, HId>::Node* x = commits.b[i]; x; x = x->next) {
+		int i = 0;
+		while (i < commits.nb) {
+			HashMap<unsigned long long, CommitNode*, HId>::Node* x = commits.b[i];
+			while (x != nullptr) {
 				if (x->val->refs != x->val->chk) {
 					failName = "dag-refcount";
 					failDetail = LF.cid(x->val->num) + " has count " + LF.stringifynum(x->val->refs) + ", expected " + LF.stringifynum(x->val->chk);
 					return false;
 				}
+				x = x->next;
 			}
+			i++;
 		}
 		return true;
 	}
