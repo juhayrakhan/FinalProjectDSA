@@ -3,7 +3,7 @@ using namespace std;
 
 Doc* Engine::newDocRaw(FileNode* node) {
 	Doc* d = allocate<Doc>();
-	d->id = ++nextFile; d->node = node; d->lastMod = tick;
+	d->id = ++nextFile; d->node = node; d->lastMod = clock;
 	node->doc = d;
 	docs.push(d);
 	docById.put(d->id, d);
@@ -13,7 +13,7 @@ Doc* Engine::newDocRaw(FileNode* node) {
 
 Doc* Engine::newDoc(FileNode* node) {
 	Doc* d = newDocRaw(node);
-	CommitNode* c = dag.create(0, 0, tick);
+	CommitNode* c = dag.create(0, 0, clock);
 	c->refs = 1;
 	d->head = c;
 	return d;
@@ -41,15 +41,15 @@ void Engine::As(DynamicArray<string>& t, const string& tail) {
 	if (!hasText) { if (t.size() != need || !tail.empty()) { LF.usage(us); return; } }
 	else if (t.size() < need || (t.size() == need && tail.empty())) { LF.usage(us); return; }
 	if (!validAuthor(author)) { LF.printerr("invalid author \"" + author + "\""); return; }
-	if (!cur) { LF.printerr("no document is open"); return; }
-	Doc* d = cur;
+	if (!activedoc) { LF.printerr("no document is open"); return; }
+	Doc* d = activedoc;
 	if (sub == "embed") { Embed(d, author, t[3]); return; }
 	int n = 0;
 	if (sub != "add" && !integerr(t[3], n)) { LF.usage(us); return; }
 	string text;
 	if (hasText) {
 		if (t.size() > need) { LF.printerr("text must be inside double quotes"); return; }
-		if (!textArg(tail, text)) return;
+		if (!confirmquote(tail, text)) return;
 	}
 	int lines = d->tree.size();
 	if (sub == "add" || sub == "insert") {
@@ -109,7 +109,7 @@ int Engine::blockedCount(Doc* d) {
 	int c = 0;
 	DynamicArray<string> tk;
 	for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x)) {
-		tokenize(x->text, tk);
+		cleanstring(x->text, tk);
 		for (int i = 0; i < tk.size(); i++) if (blocked.find(tk[i])) { c++; break; }
 	}
 	return c;
@@ -135,8 +135,8 @@ void Engine::showDoc(Doc* d, int indent, bool top) {
 }
 
 void Engine::Show() {
-	if (!cur) { LF.printerr("no document is open"); return; }
-	Doc* d = cur;
+	if (!activedoc) { LF.printerr("no document is open"); return; }
+	Doc* d = activedoc;
 	d->expanding = true;
 	showDoc(d, 0, true);
 	d->expanding = false;
@@ -148,9 +148,9 @@ void Engine::Show() {
 }
 
 void Engine::Authors() {
-	if (!cur) { LF.printerr("no document is open"); return; }
+	if (!activedoc) { LF.printerr("no document is open"); return; }
 	DynamicArray<string> names; DynamicArray<int> cnt;
-	for (AvlNode* x = cur->tree.first(); x; x = AVLTree::next(x)) {
+	for (AvlNode* x = activedoc->tree.first(); x; x = AVLTree::next(x)) {
 		int k = -1;
 		for (int i = 0; i < names.size(); i++) if (names[i] == x->author) k = i;
 		if (k < 0) { names.push(x->author); cnt.push(1); }
@@ -174,14 +174,14 @@ void Engine::bloomOps(Bloom* b, CircularQueue<Operation>& ops) {
 	for (int i = 0; i < ops.size(); i++) {
 		Operation& o = ops.get(i);
 		if (o.type == OP_DEL) continue;
-		tokenize(o.newText, tk);
+		cleanstring(o.newText, tk);
 		for (int j = 0; j < tk.size(); j++) b->add(tk[j]);
 	}
 }
 
 void Engine::Save() {
-	if (!cur) { LF.printerr("no document is open"); return; }
-	Doc* d = cur;
+	if (!activedoc) { LF.printerr("no document is open"); return; }
+	Doc* d = activedoc;
 	if (d->staged.size() == 0) { LF.print_wline("nothing to save"); return; }
 	string cyc;
 	if (!applyGraphOps(d, d->staged, cyc)) {
@@ -190,18 +190,18 @@ void Engine::Save() {
 		return;
 	}
 	indexOps(d, d->staged);
-	CommitNode* c = dag.create(d->head, 0,tick);
+	CommitNode* c = dag.create(d->head, 0,clock);
 	int nops = d->staged.size();
 	c->ops.takeFrom(d->staged);
 	bloomOps(c->bloom, c->ops);
 	setHead(d, c);
-	d->lastMod = tick;
+	d->lastMod = clock;
 	LF.print_wline("saved " + LF.cid(c->num) + " (" + LF.plural(nops, "op") + ")");
 }
 
 void Engine::Discard() {
-	if (!cur) { LF.printerr("no document is open"); return; }
-	Doc* d = cur;
+	if (!activedoc) { LF.printerr("no document is open"); return; }
+	Doc* d = activedoc;
 	int n = d->staged.size();
 	if (n == 0) { LF.print_wline("nothing to discard"); return; }
 	/// err check

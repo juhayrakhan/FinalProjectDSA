@@ -24,12 +24,12 @@ struct Operation {
 struct CommitNode {
 	unsigned int num;
 	CommitNode* p1, * p2;
-	int tick, depth;
+	int clock, depth;
 	CircularQueue<Operation> ops;
 	Bloom* bloom;
 	int refs;
 	int markA, markB, chk;
-	CommitNode() : num(0), p1(0), p2(0), tick(0), depth(0), bloom(0), refs(0), markA(0), markB(0), chk(0) {}
+	CommitNode() : num(0), p1(0), p2(0), clock(0), depth(0), bloom(0), refs(0), markA(0), markB(0), chk(0) {}
 	~CommitNode() { deallocate(bloom); }
 };
 
@@ -58,7 +58,7 @@ public:
 		c->num = ++nextCommit;
 		c->p1 = p1;
 		c->p2 = p2;
-		c->tick = tick;
+		c->clock = tick;
 		c->depth = p1 ? 1 + max(p1->depth, p2 ? p2->depth : 0) : 0;
 		c->bloom = new Bloom(bloomM, bloomK);
 		track::made++;

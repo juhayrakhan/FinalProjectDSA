@@ -12,9 +12,9 @@ struct FuzzIn;
 class Engine {
 	FileTree files;
 	bool quiet;
-	int tick; unsigned long long nextLine; unsigned int nextFile;
+	int clock; unsigned long long nextLine; unsigned int nextFile;
 	int binCtr, visitCtr;
-	FileNode* cwd; Doc* cur;
+	FileNode* currdir; Doc* activedoc;
 	HashMap<unsigned long long, Doc*, HId> docById;
 	CommitDAG dag;
 	DynamicArray<Doc*> docs;
@@ -30,8 +30,8 @@ class Engine {
 public:
 	Input* input;
 	Engine(int order = 4, bool q = false) : quiet(q), index(order),
-		tick(0), nextLine(0), nextFile(0), binCtr(0), visitCtr(0),
-		cwd(files.getRoot()), cur(nullptr),
+		clock(0), nextLine(0), nextFile(0), binCtr(0), visitCtr(0),
+		currdir(files.getRoot()), activedoc(nullptr),
 		bl(1024, 3), avoided(0), script(false), checkOn(false), halted(false), exiting(false),
 		checkCount(0), LF(quiet), input(nullptr) {
 	}
@@ -47,19 +47,16 @@ public:
 	bool isHalted() { return halted; }
 	bool isOn() { return checkOn; }
 	int getCheckCount() { return checkCount; }
-	Doc* currentDoc() { return cur; }
+	Doc* currentDoc() { return activedoc; }
 
 	/// all core stuff
 	void execute(const string& line);
 	void run(Input& src);
-	void finishCheck();
 
 private:
 
-	string crumb();
-	bool textArg(const string& tail, string& out);
+	string directorystr();
 	bool readAnswer(string& a);
-	void Run(const string& path);
 	/// core.cpp end
 
 
@@ -158,6 +155,7 @@ private:
 	/// search.cpp end
 
 	/// tools.cpp start
+	void finishCheck();
 	void Check(const string& a);
 	bool fail(const string& name, const string& detail);
 	bool runCheck();

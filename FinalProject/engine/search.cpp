@@ -144,13 +144,13 @@ void Engine::healAll() {
 }
 
 void Engine::idxAdd(Doc* d, unsigned long long line, const string& text) {
-	DynamicArray<string> tk; distinctTok(text, tk);
+	DynamicArray<string> tk; uniquewords(text, tk);
 	Posting p; p.file = d->id; p.line = line;
 	for (int i = 0; i < tk.size(); i++) index.insert(tk[i], p);
 }
 
 void Engine::idxDel(Doc* d, unsigned long long line, const string& text) {
-	DynamicArray<string> tk; distinctTok(text, tk);
+	DynamicArray<string> tk; uniquewords(text, tk);
 	Posting p; p.file = d->id; p.line = line;
 	for (int i = 0; i < tk.size(); i++) index.remove(tk[i], p);
 }
@@ -162,10 +162,10 @@ void Engine::indexOps(Doc* d, CircularQueue<Operation>& ops) {
 		else if (o.type == OP_DEL) idxDel(d, o.id, o.oldText);
 		else {
 			DynamicArray<string> a, b;
-			distinctTok(o.oldText, a); distinctTok(o.newText, b);
+			uniquewords(o.oldText, a); uniquewords(o.newText, b);
 			Posting p; p.file = d->id; p.line = o.id;
-			for (int j = 0; j < a.size(); j++) if (!hasTok(b, a[j])) index.remove(a[j], p);
-			for (int j = 0; j < b.size(); j++) if (!hasTok(a, b[j])) index.insert(b[j], p);
+			for (int j = 0; j < a.size(); j++) if (!exists(b, a[j])) index.remove(a[j], p);
+			for (int j = 0; j < b.size(); j++) if (!exists(a, b[j])) index.insert(b[j], p);
 		}
 	}
 }
@@ -213,8 +213,8 @@ void Engine::Search(const string& arg) {
 }
 
 void Engine::Backlinks() {
-	if (!cur) { LF.printerr("no document is open"); return; }
-	GraphNode* gn = docgraph.get(cur->id);
+	if (!activedoc) { LF.printerr("no document is open"); return; }
+	GraphNode* gn = docgraph.get(activedoc->id);
 	if (!gn) return;
 	for (int i = 0; i < gn->in[0].size(); i++) {
 		Doc** s = docById.find(gn->in[0][i].other);
@@ -225,11 +225,11 @@ void Engine::Backlinks() {
 void Engine::Related(const string& a) {
 	int h;
 	if (!integerr(a, h) || h < 1) { LF.usage("related <h>"); return; }
-	if (!cur) { LF.printerr("no document is open"); return; }
+	if (!activedoc) { LF.printerr("no document is open"); return; }
 	HashMap<unsigned long long, char, HId> visited;
 	CircularQueue<Doc*> q; CircularQueue<int> dist;
-	visited.put(cur->id, 1);
-	q.push(cur); dist.push(0);
+	visited.put(activedoc->id, 1);
+	q.push(activedoc); dist.push(0);
 	while (q.size()) {
 		Doc* x = q.pop(); int dx = dist.pop();
 		if (dx >= h) continue;
@@ -276,7 +276,7 @@ void Engine::Similar(DynamicArray<string>& t) {
 		if (d->inBin) continue;
 		DynamicArray<string> all, tk;
 		for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x)) {
-			tokenize(x->text, tk);
+			cleanstring(x->text, tk);
 			for (int j = 0; j < tk.size(); j++) all.push(tk[j]);
 		}
 		if (all.size() < 3) continue;
@@ -361,9 +361,9 @@ bool Engine::isBlockedTok(const string& tok) {
 
 void Engine::warnText(int n, const string& text) {
 	DynamicArray<string> tk, warned;
-	tokenize(text, tk);
+	cleanstring(text, tk);
 	for (int i = 0; i < tk.size(); i++)
-		if (isBlockedTok(tk[i]) && !hasTok(warned, tk[i])) {
+		if (isBlockedTok(tk[i]) && !exists(warned, tk[i])) {
 			warned.push(tk[i]);
 			LF.print_wline("warning: line " + LF.stringifynum(n) + " contains blocked word \"" + tk[i] + "\"");
 		}

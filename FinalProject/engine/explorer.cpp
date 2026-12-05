@@ -23,13 +23,13 @@ Doc* Engine::docAt(const string& abs) {
 }
 
 Doc* Engine::resolveDoc(const string& a) {
-	FileNode* n = files.lookup(cwd->path,a);
+	FileNode* n = files.lookup(currdir->path,a);
 	if (!n) { LF.printerr(a + " does not exist"); return 0; }
 	if (!n->file) { LF.printerr(a + " is a folder, not a document"); return 0; }
 	return n->doc;
 }
 
-FileNode* Engine::refFolder() { return cur ? cur->node->parent : cwd; }
+FileNode* Engine::refFolder() { return activedoc ? activedoc->node->parent : currdir; }
 
 string Engine::dispName(Doc* d) {                         	return d->node->parent == refFolder() ? d->node->name : d->node->path;
 }
@@ -41,16 +41,16 @@ string Engine::dispPath(const string& abs) {                 	int k = abs.rfind(
 
 void Engine::Cd(const string& a) {
 	string ab;
-	if (!files.normalize(cwd->path, a, ab)) {
-		if (a == ".." && cwd == files.getRoot()) LF.printerr("already at the root");
+	if (!files.normalize(currdir->path, a, ab)) {
+		if (a == ".." && currdir == files.getRoot()) LF.printerr("already at the root");
 		else LF.printerr(a + " does not exist");
 		return;
 	}
 	FileNode* x = files.getByAbsPath(ab);
 	if (!x) { LF.printerr(a + " does not exist"); return; }
 	if (x->file) { LF.printerr(a + " is not a folder"); return; }
-	cwd = x;
-	cur = 0;
+	currdir = x;
+	activedoc = 0;
 }
 
 bool Engine::docLimit() {
@@ -65,14 +65,14 @@ bool Engine::nameOk(const string& name, FileNode* par) {
 }
 
 void Engine::Mkdir(const string& name) {
-	if (!nameOk(name, cwd)) return;
-	files.createNode(cwd, name, false);
+	if (!nameOk(name, currdir)) return;
+	files.createNode(currdir, name, false);
 }
 
 void Engine::New(const string& name) {
-	if (!nameOk(name, cwd)) return;
+	if (!nameOk(name, currdir)) return;
 	if (docLimit()) return;
-	FileNode* n = files.createNode(cwd, name, true);
+	FileNode* n = files.createNode(currdir, name, true);
 	newDoc(n);
 	LF.print_wline("created " + name + " (F" + LF.stringifynum(n->doc->id) + ")");
 	healAll();
@@ -80,7 +80,7 @@ void Engine::New(const string& name) {
 
 void Engine::Open(const string& a) {
 	Doc* d = resolveDoc(a);
-	if (d) cur = d;
+	if (d) activedoc = d;
 }
 
 string Engine::extOf(const string& n) { int k = n.rfind('.'); return k < 0 ? string("") : n.substr(k + 1); }
@@ -115,8 +115,8 @@ void Engine::Ls(DynamicArray<string>& t) {
 	}
 	if (i < t.size()) { LF.usage("ls [name|modified|size|ext] [asc|desc]"); return; }
 	DynamicArray<FileNode*> st, fo, fi;
-	for (int j = 0; j < cwd->child.size(); j++) {
-		FileNode* k = cwd->child[j];
+	for (int j = 0; j < currdir->child.size(); j++) {
+		FileNode* k = currdir->child[j];
 		if (!k->file) fo.push(k); else if (k->starred) st.push(k); else fi.push(k);
 	}
 		auto fileLess = [&](FileNode* a, FileNode* b) { return desc ? keyCmp(b, a, key) < 0 : keyCmp(a, b, key) < 0; };
@@ -134,7 +134,7 @@ string Engine::fileLine(FileNode* f) {
 }
 
 void Engine::Star(const string& a, bool on) {
-	FileNode* n = files.lookup(cwd->path, a);
+	FileNode* n = files.lookup(currdir->path, a);
 	if (!n) { LF.printerr(a + " does not exist"); return; }
 	if (!n->file) { LF.printerr("only files can be starred"); return; }
 	if (on && n->starred) { LF.printerr(n->name + " is already starred"); return; }
@@ -143,7 +143,7 @@ void Engine::Star(const string& a, bool on) {
 }
 
 void Engine::Props(const string& a) {
-	FileNode* n = files.lookup(cwd->path, a);
+	FileNode* n = files.lookup(currdir->path, a);
 	if (!n) { LF.printerr(a + " does not exist"); return; }
 	if (!n->file) { LF.printerr("only files have properties"); return; }
 	string e = extOf(n->name);
@@ -178,9 +178,9 @@ void Engine::binSubtree(FileNode* n) {
 }
 
 void Engine::Rm(const string& a) {
-	FileNode* n = files.lookup(cwd->path, a);
+	FileNode* n = files.lookup(currdir->path, a);
 	if (!n) { LF.printerr(a + " does not exist"); return; }
-	if (n ==files.getRoot()|| files.isAncestorOrSame(n, cwd)) { LF.printerr("cannot remove the root or the current folder"); return; }
+	if (n ==files.getRoot()|| files.isAncestorOrSame(n, currdir)) { LF.printerr("cannot remove the root or the current folder"); return; }
 	Doc* bad = firstStaged(n);
 	if (bad) { LF.printerr(bad->node->name + " has staged changes; save or discard first"); return; }
 	BinItem* b = allocate<BinItem>();
@@ -190,7 +190,7 @@ void Engine::Rm(const string& a) {
 	for (int i = 0; i < par->child.size(); i++) if (par->child[i] == n) { par->child.removeAt(i); break; }
 	n->parent = 0;
 	bin.push(b);
-	if (cur && cur->inBin) cur = 0;
+	if (activedoc && activedoc->inBin) activedoc = 0;
 	LF.print_wline("moved " + n->name + (n->file ? "" : "/") + " to the recycle bin as item " + LF.stringifynum(b->num));
 }
 
@@ -223,7 +223,7 @@ void Engine::Restore(const string& a) {
 	if (bi < 0) { LF.printerr("the bin has no item " + a); return; }
 	BinItem* b = bin[bi];
 	FileNode* node = b->node;
-	FileNode* pp = files.lookup(cwd->path, b->origParent);
+	FileNode* pp = files.lookup(currdir->path, b->origParent);
 	bool avail = pp && !pp->file;
 	FileNode* par = avail ? pp : files.getRoot();
 	string nm = b->origName; bool taken = false;

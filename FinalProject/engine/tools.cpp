@@ -1,6 +1,11 @@
 #include "engine.h"
 using namespace std;
 
+void Engine::finishCheck() {
+	LF.print_wline("invariants: all ok (checked after " + LF.stringifynum(checkCount) + " commands)");
+	checkOn = false; checkCount = 0;
+}
+
 void Engine::Check(const string& a) {
 	if (a == "on") { checkOn = true; checkCount = 0; }
 	else if (a == "off") finishCheck();
@@ -44,7 +49,7 @@ bool Engine::checkInner(DynamicArray<AVLTree*>& sv) {
 		Doc* d = docs[i];
 		DynamicArray<string> tk;
 		for (AvlNode* x = sv[i]->first(); x; x = AVLTree::next(x)) {
-			distinctTok(x->text, tk);
+			uniquewords(x->text, tk);
 			for (int j = 0; j < tk.size(); j++) {
 				DynamicArray<Posting>* L = index.get(tk[j]);
 				bool f = false;
@@ -62,14 +67,14 @@ bool Engine::checkInner(DynamicArray<AVLTree*>& sv) {
 				if (di < 0) return fail("index-doc", "posting of '" + l->keys[i] + "' names a deleted document F" + LF.stringifynum(p.file));
 				AvlNode* n = sv[di]->find(p.line);
 				if (!n) return fail("index-line", "posting of '" + l->keys[i] + "' names " + LF.lid(p.line) + " which is not in " + docs[di]->node->name);
-				DynamicArray<string> tk; distinctTok(n->text, tk);
-				if (!hasTok(tk, l->keys[i])) return fail("index-token", LF.lid(p.line) + " does not contain '" + l->keys[i] + "'");
+				DynamicArray<string> tk; uniquewords(n->text, tk);
+				if (!exists(tk, l->keys[i])) return fail("index-token", LF.lid(p.line) + " does not contain '" + l->keys[i] + "'");
 			}
 	for (int i = 0; i < docs.size(); i++) {
 		if (docs[i]->inBin) continue;
 		DynamicArray<string> tk;
 		for (AvlNode* x = sv[i]->first(); x; x = AVLTree::next(x)) {
-			tokenize(x->text, tk);
+			cleanstring(x->text, tk);
 			for (int j = 0; j < tk.size(); j++)
 				if (!docs[i]->head->bloom->test(tk[j])) return fail("bloom-false-negative", docs[i]->node->name + " head filter misses '" + tk[j] + "'");
 		}

@@ -10,15 +10,15 @@ void Engine::setHead(Doc* d, CommitNode* c) {
 }
 
 void Engine::Log() {
-	if (!cur) { LF.printerr("no document is open"); return; }
-	for (CommitNode* c = cur->head; c; c = c->p1) {
-		string s = LF.cid(c->num) + " t=" + LF.stringifynum(c->tick) + " depth " + LF.stringifynum(c->depth);
+	if (!activedoc) { LF.printerr("no document is open"); return; }
+	for (CommitNode* c = activedoc->head; c; c = c->p1) {
+		string s = LF.cid(c->num) + " t=" + LF.stringifynum(c->clock) + " depth " + LF.stringifynum(c->depth);
 		if (!c->p1) s += " root";
 		else {
 			s += " ops " + LF.stringifynum(c->ops.size());
 			if (c->p2) s += " merges " + LF.cid(c->p2->num);
 			DynamicArray<string> au;
-			for (int i = 0; i < c->ops.size(); i++) if (!hasTok(au, c->ops.get(i).currentauthor)) au.push(c->ops.get(i).currentauthor);
+			for (int i = 0; i < c->ops.size(); i++) if (!exists(au, c->ops.get(i).currentauthor)) au.push(c->ops.get(i).currentauthor);
 			s += " authors ";
 			for (int i = 0; i < au.size(); i++) s += (i ? ", " : "") + au[i];
 		}
@@ -27,12 +27,12 @@ void Engine::Log() {
 }
 
 void Engine::View(const string& a) {
-	if (!cur) { LF.printerr("no document is open"); return; }
+	if (!activedoc) { LF.printerr("no document is open"); return; }
 	int k = 0;
 	if (!isACommit(a, k)) { LF.usage("view <commit>"); return; }
 	CommitNode* found = 0;
-	for (CommitNode* c = cur->head; c; c = c->p1) if (c->num == (unsigned int)k) found = c;
-	if (!found) { LF.printerr(a + " is not in the first-parent history of " + cur->node->name); return; }
+	for (CommitNode* c = activedoc->head; c; c = c->p1) if (c->num == (unsigned int)k) found = c;
+	if (!found) { LF.printerr(a + " is not in the first-parent history of " + activedoc->node->name); return; }
 	AVLTree t;
 	dag.replay(found, t);
 	LF.print_wline("view " + a + " (read-only, " + LF.plural(t.size(), "line") + ")");
@@ -193,12 +193,12 @@ void Engine::Merge(const string& inName, const string& tgName) {
 		return;
 	}
 	indexOps(tg, applied);
-	CommitNode* c = dag.create(tg->head, in2->head,tick);
+	CommitNode* c = dag.create(tg->head, in2->head,clock);
 	c->ops.takeFrom(applied);
 	bloomOps(c->bloom, c->ops);
 	setHead(tg, c);
 	tg->tree.swapWith(work);
-	tg->lastMod = tick;
+	tg->lastMod = clock;
 	LF.print_wline("merged " + inName + " into " + tgName + " as " + LF.cid(c->num) + ": " + LF.stringifynum(nApp) + " applied, " + LF.stringifynum(nSkip) +
 		" skipped, " + LF.stringifynum(nKept) + " kept, " + LF.stringifynum(nNote) + " noted");
 }
