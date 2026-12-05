@@ -39,7 +39,7 @@ bool Engine::checkInner(DynamicArray<AVLTree*>& sv) {
 		docs[i]->head->chk++;
 	}
 	if (!dag.verifyRefCounts(LF, fn, fd)) return fail(fn, fd);
-
+	if(!index.verify(why)) return fail("bplus-structure", why);
 	for (int i = 0; i < docs.size(); i++) {
 		Doc* d = docs[i];
 		DynamicArray<string> tk;

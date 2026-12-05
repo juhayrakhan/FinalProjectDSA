@@ -3,6 +3,7 @@
 #include "tokenisehelp.h"
 using namespace std;
 
+const int BP_FUZZ_ORDER = 3;
 void Fuzz(const string& ss, const string& cs);
 struct FuzzIn;
 
@@ -26,7 +27,7 @@ class Engine {
 	Graph docgraph;
 public:
 	Input* input;
-	Engine(int order = BP_ORDER, bool q = false) : quiet(q), index(order),
+	Engine(int order = 4, bool q = false) : quiet(q), index(order),
 		tick(0), nextLine(0), nextFile(0), binCtr(0), visitCtr(0),
 		cwd(files.getRoot()), cur(nullptr),
 		bl(1024, 3), avoided(0), script(false), checkOn(false), halted(false), exiting(false),

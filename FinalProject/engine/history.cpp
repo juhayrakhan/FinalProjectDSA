@@ -53,7 +53,6 @@ void Engine::Fork(const string& src, const string& nn) {
 	d->head = s->head; dag.retain(s->head);
 	docgraph.copyForFork(s->id, d->id);
 	index.copyFile(s->id, d->id);
-	index.copyFile(s->id, d->id);
 	LF.print_wline("created " + nn + " (F" + LF.stringifynum(d->id) + ") as a fork of " + src + " at " + LF.cid(d->head->num));
 	healAll();
 }

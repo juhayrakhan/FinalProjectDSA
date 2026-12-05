@@ -1,12 +1,7 @@
 #pragma once
 #include "dynamicarray.h"
-#include<iostream>
 #include<string>
 using namespace std;
-
-const int BP_ORDER = 4;
-
-const int BP_FUZZ_ORDER = 3;
 
 struct Posting
 {

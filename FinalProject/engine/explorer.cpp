@@ -179,7 +179,7 @@ void Engine::binSubtree(FileNode* n) {
 void Engine::Rm(const string& a) {
 	FileNode* n = files.lookup(cwd->path, a);
 	if (!n) { LF.printerr(a + " does not exist"); return; }
-	if (n ==files.getRoot()|| files.isAncestorOrSame(n, cwd)) { LF.printerr("cannot remove thefiles.getRoot()or the current folder"); return; }
+	if (n ==files.getRoot()|| files.isAncestorOrSame(n, cwd)) { LF.printerr("cannot remove the root or the current folder"); return; }
 	Doc* bad = firstStaged(n);
 	if (bad) { LF.printerr(bad->node->name + " has staged changes; save or discard first"); return; }
 	BinItem* b = allocate<BinItem>();
