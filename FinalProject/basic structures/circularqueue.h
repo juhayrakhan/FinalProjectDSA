@@ -10,7 +10,7 @@ struct CircularQueue {
 	CircularQueue() : arr(nullptr), cap(0), head(0), count(0) {}
 	~CircularQueue()
 	{
-		delete[] arr;
+		deallocate<>(arr,2);
 	}
 	int size() const
 	{
@@ -20,9 +20,9 @@ struct CircularQueue {
 		if (count == cap) {
 			X tmp = v;
 			int nc = cap ? cap * 2 : 4;
-			X* b = new X[nc];
+			X* b = allocate<X>(nc);
 			for (int i = 0; i < count; i++) b[i] = arr[(head + i) % cap];
-			delete[] arr;
+			deallocate<>(arr,2);
 			arr = b;
 			cap = nc;
 			head = 0;
@@ -51,7 +51,7 @@ struct CircularQueue {
 		count = 0;
 	}
 	void takeFrom(CircularQueue& o) {
-		delete[] arr;
+		deallocate<>(arr,2);
 		arr = o.arr;
 		cap = o.cap;
 		head = o.head;

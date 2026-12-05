@@ -17,8 +17,10 @@ static X* allocate(int size = 1) {
 
 template <class X>
 static void deallocate(X* val, int size = 1) {
-    if (size < 0) { cout << "ILLEGAL DeALLOCATION"; return; }
     if (!val) return;
+    // no error message above bcs early dynamic array runs do dealloc nullptrs
+    // some other places also do that
+    if (size <= 0) { cout << "ILLEGAL DeALLOCATION"; return; }
     track_freed++;
     if (size == 1) delete val;
     else delete[] val;

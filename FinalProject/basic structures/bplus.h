@@ -64,22 +64,22 @@ struct BPlus {
     }
 
     BNode* mk(bool leaf) {
-        BNode* n = new BNode;
+        BNode* n = allocate<BNode>();
         n->leaf = leaf;
         n->nk = 0;
         n->next = 0;
         n->ch = 0;
         n->post = 0;
-        n->keys = new string[m + 2];
+        n->keys = allocate < string>(m + 2);
         if (leaf)
         {
-            n->post = new DynamicArray<Posting>*[m + 2];
+            n->post = allocate< DynamicArray<Posting>*>(m + 2);
             for (int i = 0; i < m + 2; i++)
                 n->post[i] = 0;
         }
         else
         {
-            n->ch = new BNode * [m + 3];
+            n->ch = allocate < BNode *>(m + 3);
             for (int i = 0; i < m + 3; i++)
                 n->ch[i] = 0;
         }
@@ -87,17 +87,17 @@ struct BPlus {
     }
     void freeNode(BNode* n)
     {
-        delete[] n->keys;
-        delete[] n->ch;
-        delete[] n->post;
-        delete n;
+        deallocate<>(n->keys,2);
+        deallocate<>(n->ch,2);
+        deallocate<>(n->post,2);
+        deallocate<>(n);
     }
     void freeRec(BNode* n) {
         if (n == nullptr) return;
         if (n->leaf)
         {
             for (int i = 0; i < n->nk; i++)
-                delete n->post[i];
+                deallocate<>(n->post[i]);
         }
         else
         {
@@ -117,7 +117,7 @@ struct BPlus {
         }
         return n;
     }
-    const DynamicArray<Posting>* get(const string& key) const {
+    DynamicArray<Posting>* get(const string& key) const {
         BNode* l = leafFor(key);
         if (l == nullptr) return 0;
         for (int i = 0; i < l->nk; i++)
@@ -167,7 +167,7 @@ struct BPlus {
                 n->post[j] = n->post[j - 1];
             }
             n->keys[i] = key;
-            n->post[i] = new DynamicArray<Posting>;
+            n->post[i] = allocate < DynamicArray<Posting>>();
             n->post[i]->push(p);
             n->nk++;
             if (n->nk >= m) {
@@ -231,7 +231,7 @@ struct BPlus {
             if (j >= L.size()) return;
             L.removeAt(j);
             if (L.empty()) {
-                delete n->post[i];
+                deallocate<>(n->post[i]);
                 for (int q = i + 1; q < n->nk; q++)
                 {
                     n->keys[q - 1] = n->keys[q];

@@ -8,7 +8,7 @@ bool isDigit(char c) { return c >= '0' && c <= '9'; }
 bool isCharacter(char c) { return isLetter(c) || isDigit(c); }
 
 char toLowercase(char c) {
-	if (c <= 'A' || c >= 'Z') return c;
+	if (c < 'A' || c > 'Z') return c;
 	return c + 32;
 }
 
@@ -21,17 +21,17 @@ string toLowercase(const string& s) {
 
 int getMax(int a, int b) { return a > b ? a : b; }
 
-int nearestwhole(long numerator, long denonimator) {
+int nearestperc(long numerator, long denonimator) {
 	if (denonimator <= 0) return 0;
 	return round((numerator * 100.0) / denonimator);
 }
 
-bool integerr(const string& s, int& out) {
+bool integerr(const string& s, int& ret) {
 	if (s.empty()) return false;
-	out = 0;
+	ret = 0;
 	for (int i = 0; i < s.size(); i++) {
 		if (!isDigit(s[i])) return false;
-		out = out * 10 + (s[i] - '0');
+		ret = ret * 10 + (s[i] - '0');
 	}
 	return true;
 }

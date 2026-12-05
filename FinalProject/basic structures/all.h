@@ -5,4 +5,5 @@
 #include "circularqueue.h"
 #include "minheap.h"
 #include "bplus.h"
+#include "stack.h"
 #include "mergesort.h"

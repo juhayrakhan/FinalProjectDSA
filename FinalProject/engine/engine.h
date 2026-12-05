@@ -1290,7 +1290,7 @@ private:
 		}
 		else {
 			if (passed == 0) { LF.print_wline("no matches"); return; }
-			const DynamicArray<Posting>* L = index.get(w);
+			DynamicArray<Posting>* L = index.get(w);
 			if (L) for (int i = 0; i < L->size(); i++) ps.push((*L)[i]);
 		}
 		int matches = 0, ndocs = 0; unsigned int lastDoc = 0;
@@ -1408,7 +1408,7 @@ private:
 				long bn, bd, en, ed;
 				pickPair(ab, A.n, ba, B.n, bn, bd);
 				pickPair(eab, A.n, eba, B.n, en, ed);
-				string line = LF.stringifynum(rank) + " " + dispName(A.d) + " " + dispName(B.d) + " " + LF.stringifynum(nearestwhole(bn, bd)) + "% " + LF.stringifynum(nearestwhole(en, ed)) + "%";
+				string line = LF.stringifynum(rank) + " " + dispName(A.d) + " " + dispName(B.d) + " " + LF.stringifynum(nearestperc(bn, bd)) + "% " + LF.stringifynum(nearestperc(en, ed)) + "%";
 				DynamicArray<CommitNode*> la, lb; CommitNode* lca; int sa, sb;
 				lcaOf(A.d, B.d, lca, la, lb, sa, sb);
 				if (lca) line += " fork-related (LCA " + LF.cid(lca->num) + ")";
@@ -1584,7 +1584,7 @@ private:
 			for (AvlNode* x = sv[i]->first(); x; x = LineTree::next(x)) {
 				distinctTok(x->text, tk);
 				for (int j = 0; j < tk.size(); j++) {
-					const DynamicArray<Posting>* L = index.get(tk[j]);
+					DynamicArray<Posting>* L = index.get(tk[j]);
 					bool f = false;
 					if (L) for (int q = 0; q < L->size(); q++) if ((*L)[q].file == d->id && (*L)[q].line == x->id) f = true;
 					if (!f) return fail("index-missing", d->node->name + " " + LF.lid(x->id) + " lacks a posting for '" + tk[j] + "'");

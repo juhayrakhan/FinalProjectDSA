@@ -37,17 +37,17 @@ struct HashMap {
 	H h;
 	HashMap() : nb(8), count(0)
 	{
-		b = new Node * [nb];
+		b = allocate<Node *>(nb);
 		for (int i = 0; i < nb; i++) b[i] = 0;
 	}
-	~HashMap() { clear(); delete[] b; }
+	~HashMap() { clear(); deallocate<>(b,2); }
 	void clear() {
 		for (int i = 0; i < nb; i++) {
 			Node* x = b[i];
 			while (x)
 			{
 				Node* y = x->next;
-				delete x;
+				deallocate<>(x);
 				x = y;
 			}
 			b[i] = 0;
@@ -70,7 +70,7 @@ struct HashMap {
 			}
 			pp = &(*pp)->next;
 		}
-		Node* nd = new Node;
+		Node* nd = allocate<Node>();
 		nd->key = k;
 		nd->val = v;
 		nd->next = 0;
@@ -83,14 +83,14 @@ struct HashMap {
 	bool erase(const K& k) {
 		Node** pp = &b[h(k) % (unsigned int)nb];
 		while (*pp) {
-			if ((*pp)->key == k) { Node* d = *pp; *pp = d->next; delete d; count--; return true; }
+			if ((*pp)->key == k) { Node* d = *pp; *pp = d->next; deallocate<>(d); count--; return true; }
 			pp = &(*pp)->next;
 		}
 		return false;
 	}
 	void rehash() {
 		int nb2 = nb * 2;
-		Node** nbk = new Node * [nb2];
+		Node** nbk = allocate<Node * >(nb2);
 		for (int i = 0; i < nb2; i++) nbk[i] = 0;
 		for (int i = 0; i < nb; i++) {
 			Node* x = b[i];
@@ -103,7 +103,7 @@ struct HashMap {
 				x = nx;
 			}
 		}
-		delete[] b;
+		deallocate<>(b,2);
 		b = nbk;
 		nb = nb2;
 

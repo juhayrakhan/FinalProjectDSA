@@ -24,10 +24,6 @@ public:
 	int size() const { return count; }
 	bool empty() const { return !count; }
 	X& operator[](int i) { return arr[i]; }
-
-	// FIND AND FIX INSTANTIATIONS OF THIS
-	const X& operator[](int i) const { return arr[i]; }
-
 	X& last() { return arr[count - 1]; }
 	void push(const X& v) {
 		doublesize();
@@ -50,14 +46,3 @@ public:
 		arr[i] = v;
 	}
 };
-
-
-template <class X>
-struct Stack {
-	DynamicArray<X> arr;
-	void push(const X& v) { arr.push(v); }
-	X pop() { return arr.pop(); }
-	bool empty() const { return arr.empty(); }
-	int size() const { return arr.size(); }
-};
-

@@ -43,6 +43,9 @@
     <ClInclude Include="FinalProject\engine\utilityfuncs.h">
       <Filter>basicstructures</Filter>
     </ClInclude>
+    <ClInclude Include="FinalProject\basic structures\stack.h">
+      <Filter>basicstructures</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FinalProject\main.cpp" />
