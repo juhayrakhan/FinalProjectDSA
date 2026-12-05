@@ -3,30 +3,30 @@
 #include <cmath>
 using namespace std;
 
-bool isLetter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
-bool isDigit(char c) { return c >= '0' && c <= '9'; }
-bool isCharacter(char c) { return isLetter(c) || isDigit(c); }
+inline bool isLetter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
+inline bool isDigit(char c) { return c >= '0' && c <= '9'; }
+inline bool isCharacter(char c) { return isLetter(c) || isDigit(c); }
 
-char toLowercase(char c) {
+inline char toLowercase(char c) {
 	if (c < 'A' || c > 'Z') return c;
 	return c + 32;
 }
 
-string toLowercase(const string& s) {
+inline string toLowercase(const string& s) {
     string r = s;
     for (int i = 0; i < r.size(); i++)
 		r[i] = toLowercase(r[i]);
     return r;
 }
 
-int getMax(int a, int b) { return a > b ? a : b; }
+inline int getMax(int a, int b) { return a > b ? a : b; }
 
-int nearestperc(long numerator, long denonimator) {
+inline int nearestperc(long numerator, long denonimator) {
 	if (denonimator <= 0) return 0;
 	return round((numerator * 100.0) / denonimator);
 }
 
-bool integerr(const string& s, int& ret) {
+inline bool integerr(const string& s, int& ret) {
 	if (s.empty()) return false;
 	ret = 0;
 	for (int i = 0; i < s.size(); i++) {

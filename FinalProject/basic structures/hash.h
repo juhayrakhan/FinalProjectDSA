@@ -3,7 +3,7 @@
 using namespace std;
 //done
 
-unsigned int fnv1a(const string& s) {
+inline unsigned int fnv1a(const string& s) {
 	unsigned int h = 2166136261u;
 	for (int i = 0; i < s.size(); i++)
 	{
@@ -12,7 +12,7 @@ unsigned int fnv1a(const string& s) {
 	}
 	return h;
 }
-unsigned int djb2(const string& s) {
+inline unsigned int djb2(const string& s) {
 	unsigned int h = 5381u;
 	for (int i = 0; i < s.size(); i++)
 		h = h * 33u + (unsigned char)s[i];

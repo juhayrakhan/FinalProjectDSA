@@ -40,15 +40,18 @@
     <ClInclude Include="FinalProject\engine\tracker.h">
       <Filter>engine</Filter>
     </ClInclude>
-    <ClInclude Include="FinalProject\engine\utilityfuncs.h">
-      <Filter>basicstructures</Filter>
-    </ClInclude>
     <ClInclude Include="FinalProject\basic structures\stack.h">
       <Filter>basicstructures</Filter>
+    </ClInclude>
+    <ClInclude Include="FinalProject\engine\utilityfuncs.h">
+      <Filter>engine</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FinalProject\main.cpp" />
+    <ClCompile Include="FinalProject\engine\Core.cpp">
+      <Filter>engine</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Text Include="FinalProject\tests.txt">

@@ -36,6 +36,7 @@
     <ClInclude Include="FinalProject\engine\utilityfuncs.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="FinalProject\engine\Core.cpp" />
     <ClCompile Include="FinalProject\main.cpp" />
   </ItemGroup>
   <ItemGroup>
