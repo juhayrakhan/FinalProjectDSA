@@ -457,7 +457,7 @@ void Engine::cmdFptest(const string& kind, const string& ms, const string& ks, c
 		for (int i = 0; i < n; i++) f.add("w" + LF.stringifynum(i));
 		for (int i = 0; i < 10000; i++) if (f.test("x" + LF.stringifynum(i))) hits++;
 	}
-	double formula = pow(1.0 - exp(-(double)k * n / m), k) * 100.0;
+	double formula = bloomFalsePositiveRate(m, k, n);
 	char b1[64], b2[64];
 	snprintf(b1, sizeof b1, "%.2f%%", formula);
 	snprintf(b2, sizeof b2, "%.2f%%", hits / 100.0);
@@ -466,3 +466,4 @@ void Engine::cmdFptest(const string& kind, const string& ms, const string& ks, c
 	LF.print_wline(string("measured : ") + b2 + " (" + LF.stringifynum(hits) + " of 10000 queries answered \"probably present\")");
 	if (counting) LF.print_wline("counters saturated at 15: " + LF.stringifynum(sat));
 }
+

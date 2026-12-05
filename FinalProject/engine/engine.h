@@ -13,7 +13,7 @@ class Engine {
 		for (int i = 0; i < n->child.size(); i++) freeFN(n->child[i]);
 			deallocate(n);
 	}
-	int bpOrder; bool quiet;
+	bool quiet;
 	int tick; unsigned long long nextLine; unsigned int nextFile, nextCommit;
 	int binCtr, stampCtr, visitCtr;
 	FileNode* root; FileNode* cwd; Doc* cur;
@@ -31,16 +31,7 @@ class Engine {
 	LogFuncs LF;
 public:
 	Input* input;
-	Engine(int order, bool q) : bpOrder(order), quiet(q), index(order),  // given stuff
-		tick(0), nextLine(0), nextFile(0), nextCommit(0), binCtr(0), stampCtr(0), visitCtr(0), // initial 
-		cur(nullptr), 
-		bl(1024, 3), avoided(0), input(nullptr), script(false),
-		checkOn(false), halted(false), exiting(false), checkCount(0), bloomM(32768), bloomK(3),	LF(quiet),
-		root(allocate<FileNode>()), cwd(root) { // directory to start off
-		root->path = "/";
-		paths.put("/", root);
-	}
-	Engine(): bpOrder(BP_ORDER), quiet(false), index(BP_ORDER),  // given stuff
+	Engine(int order=BP_ORDER, bool q=false) : quiet(q), index(order),  // given stuff
 		tick(0), nextLine(0), nextFile(0), nextCommit(0), binCtr(0), stampCtr(0), visitCtr(0), // initial 
 		cur(nullptr), 
 		bl(1024, 3), avoided(0), input(nullptr), script(false),
@@ -201,7 +192,7 @@ private:
 	/// tools.cpp end
 };
 
-static int rnd(unsigned int& st, int n) {               // state = (state * 1103515245 + 12345) mod 2^31
+static int rnd(unsigned int& st, int n) {  
 	st = (unsigned int)(((unsigned long long)st * 1103515245ULL + 12345ULL) % 2147483648ULL);
 	return ((st >> 8) % (unsigned int)n);
 }
@@ -248,7 +239,7 @@ static string genLine(Engine& e, unsigned int& st) {
 	int x = rnd(st, 4);
 	return x == 0 ? string("show") : x == 1 ? string("authors") : x == 2 ? string("ls") : string("props " + docn());
 }
-struct FuzzIn : Input {                        // answers merge prompts and records them
+struct FuzzIn : Input {   
 	unsigned int* st; ofstream* f;
 	bool line(string& o) {
 		o = (rnd(*st, 2) == 0) ? "keep" : "take";
@@ -266,7 +257,7 @@ inline void cmdFuzz(const string& ss, const string& cs) {
 	ofstream f(fname.c_str());
 	if (!f) { LF.printerr("cannot write " + fname); return; }
 	unsigned int st = (unsigned int)seed;
-	Engine fe(BP_FUZZ_ORDER, true);                        // fresh engine, B+ tree order 3, output muted
+	Engine fe(BP_FUZZ_ORDER, true);
 	FuzzIn fi; fi.st = &st; fi.f = &f;
 	fe.input = &fi;
 	f << "check on\n";
@@ -274,7 +265,7 @@ inline void cmdFuzz(const string& ss, const string& cs) {
 	int ran = 0;
 	for (int i = 0; i < count && !fe.isHalted(); i++) {
 		string line = genLine(fe, st);
-		f << line << "\n"; f.flush();          // written as generated, so a crash can be replayed
+		f << line << "\n"; f.flush();
 		fe.execute(line);
 		ran++;
 	}

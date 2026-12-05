@@ -71,7 +71,7 @@ void Engine::run(Input& src) {
 		if (!src.line(line)) { if (!script) LF.print_wline(""); exiting = script ? exiting : true; break; }
 		int s = 0;
 		while (s < line.size() && (line[s] == ' ' || line[s] == '\t')) s++;
-		if (s >= line.size() || line[s] == '#') continue;           // blank / comment: no echo, no tick
+		if (s >= line.size() || line[s] == '#') continue;
 		if (script) LF.print_wline(crumb() + " $ " + line);
 		execute(line);
 	}
@@ -108,7 +108,6 @@ string Engine::crumb() {
 }
 
 bool Engine::textArg(const string& tail, string& out) {
-	int cond;
 	if (tail.empty() || tail[0] != '"') {
 		LF.printerr("text must be inside double quotes"); return false;
 	}
@@ -135,10 +134,7 @@ bool Engine::textArg(const string& tail, string& out) {
 bool Engine::readAnswer(string& a) {
 	if (!input) return false;
 	while (input->line(a)) {
-		int s = 0;
-		while (s < a.size() && (a[s] == ' ' || a[s] == '\t')) s++;
-		string tr = a.substr(s);
-		while (!tr.empty() && (tr[tr.size() - 1] == ' ' || tr[tr.size() - 1] == '\t')) tr.erase(tr.size() - 1);
+		string tr = trimWhitespace(a);
 		if (script && (tr.empty() || tr[0] == '#')) continue;
 		a = tr;
 		if (script) LF.print_wline(a);
@@ -146,6 +142,7 @@ bool Engine::readAnswer(string& a) {
 	}
 	return false;
 }
+
 
 void Engine::cmdRun(const string& path) {
 	FileInput f(path);
