@@ -11,6 +11,21 @@ using namespace std;
 //
 
 
+/// COMPLETE
+template <class X>
+struct maths {
+	static X maxx(X a, X b) { return a > b ? a : b; }
+	static X powerof(X val, int power) {
+		if (power <= 0) return X(1);
+		if (power == 1) return val;
+		return val * powerof(val, power - 1);
+	}
+};
+
+inline double bloomFalsePositiveRate(int m, int k, int n) {
+	return maths<double>::powerof(1.0 - exp(-(double)k * n / m), k) * 100.0;
+}
+
 inline bool isLetter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
 inline bool isDigit(char c) { return c >= '0' && c <= '9'; }
 inline bool isCharacter(char c) { return isLetter(c) || isDigit(c); }
@@ -45,17 +60,14 @@ inline bool integerr(const string& s, int& ret) {
 	}
 	return true;
 }
-inline bool parseCommitId(const string& s, int& out) {
+
+inline bool isACommit(const string& s, int& out) {
 	return s.size() > 1 && s[0] == 'c' && integerr(s.substr(1), out);
 }
 
 inline int nearestperc(long numerator, long denominator) {
 	if (denominator <= 0) return 0;
 	return (int)round((numerator * 100.0) / denominator);
-}
-
-inline double bloomFalsePositiveRate(int m, int k, int n) {
-	return pow(1.0 - exp(-(double)k * n / m), k) * 100.0;
 }
 
 struct LogFuncs {

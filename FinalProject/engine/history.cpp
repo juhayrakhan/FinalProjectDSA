@@ -9,7 +9,6 @@ void Engine::setHead(Doc* d, CommitNode* c) {
 	if (old) dag.release(old);
 }
 
-
 void Engine::Log() {
 	if (!cur) { LF.printerr("no document is open"); return; }
 	for (CommitNode* c = cur->head; c; c = c->p1) {
@@ -30,7 +29,7 @@ void Engine::Log() {
 void Engine::View(const string& a) {
 	if (!cur) { LF.printerr("no document is open"); return; }
 	int k = 0;
-	if (!parseCommitId(a, k)) { LF.usage("view <commit>"); return; }
+	if (!isACommit(a, k)) { LF.usage("view <commit>"); return; }
 	CommitNode* found = 0;
 	for (CommitNode* c = cur->head; c; c = c->p1) if (c->num == (unsigned int)k) found = c;
 	if (!found) { LF.printerr(a + " is not in the first-parent history of " + cur->node->name); return; }

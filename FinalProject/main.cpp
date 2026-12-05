@@ -5,6 +5,8 @@ using namespace std;
 
 void runEngine() {
 	Engine e;
+	// TerminalInput x;
+	// e.run(x);
 	FileInput si("tests.txt");
 	e.run(si);
 }
@@ -14,13 +16,9 @@ int main(int argc, char** argv) {
 	runEngine();
 	unsigned long long live = track::made - track::freed;
 
-	cout << "allocations: " << track::made << " made, " << track::freed << " freed, " << live << " live\n";
+	cout << "\n\nallocations: " << track::made << " made, " << track::freed << " freed, " << live << " live\n";
 	if (live) cout << "LEAK: " << live << " live allocations\n";
 
 	cout << "\n\n"; track::made = 0; track::freed = 0;
 }
 
-/// Done:
-/// main.cpp
-/// tracker.h
-///
