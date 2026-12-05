@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "../basic structures/mergesort.h"
 using namespace std;
 
 void Engine::setHead(Doc* d, CommitNode* c) {

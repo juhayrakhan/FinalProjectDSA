@@ -13,9 +13,6 @@
     <ClInclude Include="FinalProject\basic structures\dynamicarray.h">
       <Filter>basicstructures</Filter>
     </ClInclude>
-    <ClInclude Include="FinalProject\basic structures\all.h">
-      <Filter>basicstructures</Filter>
-    </ClInclude>
     <ClInclude Include="FinalProject\basic structures\circularqueue.h">
       <Filter>basicstructures</Filter>
     </ClInclude>

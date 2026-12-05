@@ -134,7 +134,7 @@ bool Engine::textArg(const string& tail, string& out) {
 bool Engine::readAnswer(string& a) {
 	if (!input) return false;
 	while (input->line(a)) {
-		string tr = trimWhitespace(a);
+		string tr = removespace(a);
 		if (script && (tr.empty() || tr[0] == '#')) continue;
 		a = tr;
 		if (script) LF.print_wline(a);

@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "../basic structures/mergesort.h"
 using namespace std;
 
 bool Engine::validName(const string& s) {
@@ -94,7 +95,7 @@ long Engine::keystringifynum(FileNode* f, int key) { return key == 1 ? (long)f->
 
 int Engine::keyCmp(FileNode* a, FileNode* b, int key) {
 	if (key == 0 || key == 3) {
-		string x = toLowercase(key == 0 ? a->name : extOf(a->name)), y = toLowercase(key == 0 ? b->name : extOf(b->name));
+		string x = lower(key == 0 ? a->name : extOf(a->name)), y = lower(key == 0 ? b->name : extOf(b->name));
 		return x < y ? -1 : (y < x ? 1 : 0);
 	}
 	long x = keystringifynum(a, key), y = keystringifynum(b, key);
@@ -121,7 +122,7 @@ void Engine::Ls(DynamicArray<string>& t) {
 		auto fileLess = [&](FileNode* a, FileNode* b) { return desc ? keyCmp(b, a, key) < 0 : keyCmp(a, b, key) < 0; };
 	stableSort(st, fileLess);
 	stableSort(fi, fileLess);
-	stableSort(fo, [&](FileNode* a, FileNode* b) { return toLowercase(a->name) < toLowercase(b->name); });
+	stableSort(fo, [&](FileNode* a, FileNode* b) { return lower(a->name) < lower(b->name); });
 	for (int j = 0; j < st.size(); j++) LF.print_wline(fileLine(st[j]));
 	for (int j = 0; j < fo.size(); j++) LF.print_wline(fo[j]->name + "/");
 	for (int j = 0; j < fi.size(); j++) LF.print_wline(fileLine(fi[j]));

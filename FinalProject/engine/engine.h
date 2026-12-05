@@ -1,6 +1,8 @@
 #pragma once
 #include "enginedata.h"
 #include "tokenisehelp.h"
+#include "../basic structures/bplus.h"
+#include "../basic structures/graph.h"
 using namespace std;
 
 const int BP_FUZZ_ORDER = 3;

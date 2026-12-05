@@ -1,4 +1,6 @@
 #include "engine.h"
+#include "../basic structures/mergesort.h"
+#include "../basic structures/minheap.h"
 using namespace std;
 
 bool Engine::validRef(const string& t) {
@@ -174,7 +176,7 @@ void Engine::Search(const string& arg) {
 	bool good = !w.empty();
 	for (int i = 0; i < w.size(); i++) if (!isCharacter(w[i])) good = false;
 	if (!good) { LF.printerr("search takes one word or a prefix ending in *"); return; }
-	w = toLowercase(w);
+	w = lower(w);
 	int live = 0, passed = 0;
 	for (int i = 0; i < docs.size(); i++) {
 		if (docs[i]->inBin) continue;
@@ -368,7 +370,7 @@ void Engine::warnText(int n, const string& text) {
 }
 
 void Engine::Block(const string& a) {
-	string w = toLowercase(a);
+	string w = lower(a);
 	if (!blockedWordOk(w)) { LF.printerr("a blocked word may contain only letters and digits"); return; }
 	if (blocked.find(w)) { LF.printerr(w + " is already blocked"); return; }
 	blocked.put(w, 1);
@@ -377,7 +379,7 @@ void Engine::Block(const string& a) {
 }
 
 void Engine::Unblock(const string& a) {
-	string w = toLowercase(a);
+	string w = lower(a);
 	if (!blocked.find(w)) { LF.printerr(w + " is not blocked"); return; }
 	blocked.erase(w);
 	bl.dec(w);

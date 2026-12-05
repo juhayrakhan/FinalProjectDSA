@@ -1,8 +1,9 @@
 #pragma once
 #include <iostream>
 #include <fstream>
-#include "../basic structures/all.h"
 #include "tracker.h"
+#include "../basic structures/commitgraph.h"
+#include "../basic structures/N_arytree.h"
 
 using namespace std;
 

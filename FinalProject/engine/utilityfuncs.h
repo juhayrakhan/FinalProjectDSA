@@ -4,23 +4,29 @@
 #include <cmath>
 using namespace std;
 
-// ---------------------------------------------------------------- Character & String Helpers
+// the reason all these funcs have inline
+// is because these funcs are being used across all the engine cpps
+// and it's causing 1000+ errors isi liye they're inline taake they're
+// just copypasted
+//
+
+
 inline bool isLetter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
 inline bool isDigit(char c) { return c >= '0' && c <= '9'; }
 inline bool isCharacter(char c) { return isLetter(c) || isDigit(c); }
 
-inline char toLowercase(char c) {
+inline char lower(char c) {
 	if (c < 'A' || c > 'Z') return c;
 	return c + 32;
 }
-inline string toLowercase(const string& s) {
+inline string lower(const string& s) {
 	string r = s;
 	for (int i = 0; i < (int)r.size(); i++)
-		r[i] = toLowercase(r[i]);
+		r[i] = lower(r[i]);
 	return r;
 }
 
-inline string trimWhitespace(const string& s) {
+inline string removespace(const string& s) {
 	int start = 0;
 	while (start < (int)s.size() && (s[start] == ' ' || s[start] == '\t' || s[start] == '\r'))
 		start++;

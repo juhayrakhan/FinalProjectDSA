@@ -11,7 +11,7 @@ inline void tokenize(const string& s, DynamicArray<string>& out) {
 	while (i < count) {
 		if (isCharacter(s[i])) {
 			string x;
-			while (i < count && isCharacter(s[i])) { x += toLowercase(s[i]); i++; }
+			while (i < count && isCharacter(s[i])) { x += lower(s[i]); i++; }
 			out.push(x);
 		}
 		else i++;
