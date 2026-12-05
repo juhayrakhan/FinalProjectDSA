@@ -47,6 +47,7 @@
     <ClCompile Include="FinalProject\main.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <Text Include="fuzz_42.txt" />
     <Text Include="tests.txt" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

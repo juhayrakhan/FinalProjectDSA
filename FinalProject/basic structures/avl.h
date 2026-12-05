@@ -71,7 +71,6 @@ struct AVLTree {
    return x ? *x : 0;
    }
 
-    // every rotation updates heights, sizes and parent pointers
    AvlNode* leftRotation(AvlNode* x) {
        AvlNode* y = x->right;
         x->right = y->left; 

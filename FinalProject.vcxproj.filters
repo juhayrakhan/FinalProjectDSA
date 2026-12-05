@@ -92,5 +92,8 @@
     <Text Include="tests.txt">
       <Filter>tests</Filter>
     </Text>
+    <Text Include="fuzz_42.txt">
+      <Filter>tests</Filter>
+    </Text>
   </ItemGroup>
 </Project>

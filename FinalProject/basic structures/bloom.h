@@ -1,5 +1,3 @@
-// bloom.h - plain Bloom filter (Sections 5.7, 5.10) and counting Bloom filter (Section 5.11).
-// Positions use double hashing: position(i) = (h1 + i*h2) mod m, h1 = FNV-1a, h2 = djb2 | 1.
 #pragma once
 #include "../engine/tracker.h"
 #include "hash.h"
@@ -23,7 +21,7 @@ struct Bloom {
             bits[p >> 3] = (unsigned char)(bits[p >> 3] | (1u << (p & 7)));
         }
     }
-    bool test(const string& t) const {          // O(k)
+    bool test(const string& t) const {
         unsigned int h1 = fnv1a(t), h2 = djb2(t) | 1u;
         for (unsigned int i = 0; i < k; i++) {
             unsigned long long p = ((unsigned long long)h1 + (unsigned long long)i * h2) % m;
@@ -43,7 +41,7 @@ struct Bloom {
 
 struct CountingBloom {
     unsigned int m, k;
-    unsigned char* c;                        // counters 0..15
+    unsigned char* c;
     CountingBloom(unsigned int mm, unsigned int kk) : m(mm), k(kk) {
         c = allocate<unsigned char>(m);
         for (unsigned int i = 0; i < m; i++) c[i] = 0;
@@ -52,10 +50,10 @@ struct CountingBloom {
     unsigned long long pos(const string& t, unsigned int i) const {
         return ((unsigned long long)fnv1a(t) + (unsigned long long)i * (unsigned long long)(djb2(t) | 1u)) % m;
     }
-    void inc(const string& t) {                 // saturates at 15
+    void inc(const string& t) {
         for (unsigned int i = 0; i < k; i++) { unsigned long long p = pos(t, i); if (c[p] < 15) c[p]++; }
     }
-    void dec(const string& t) {                 // a counter at 15 is never decremented
+    void dec(const string& t) {
         for (unsigned int i = 0; i < k; i++) { unsigned long long p = pos(t, i); if (c[p] > 0 && c[p] < 15) c[p]--; }
     }
     bool allPositive(const string& t) const {

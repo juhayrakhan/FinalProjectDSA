@@ -23,30 +23,30 @@ void Engine::execute(const string& line) {
 		if (c == "pwd") {	if (argcount) LF.usage("pwd");
 							else LF.print_wline(currdir->path);}
 		else if (c == "cd") {	if (argcount != 1 || !tail.empty()) LF.usage("cd <path>");
-								else Cd(commands[1]);}
+								else cd(commands[1]);}
 		else if (c == "ls") {	if (!tail.empty())	LF.usage("ls [name|modified|size|ext] [asc|desc]");
-								else Ls(commands);}
+								else ls(commands);}
 		else if (c == "mkdir") { if (argcount != 1 || !tail.empty()) LF.usage("mkdir <name>");
-								else Mkdir(commands[1]);}
+								else mkdir(commands[1]);}
 		else if (c == "new") {	if (argcount != 1 || !tail.empty())	LF.usage("new <name>");
 								else New(commands[1]);}
 		else if (c == "open") {	if (argcount != 1 || !tail.empty())	LF.usage("open <name>");
-								else Open(commands[1]); }
+								else open(commands[1]); }
 		else if (c == "star") {	if (argcount != 1 || !tail.empty()) LF.usage("star <name>");
-								else Star(commands[1], true); }
+								else star(commands[1], true); }
 		else if (c == "unstar") {if (argcount != 1 || !tail.empty()) LF.usage("unstar <name>"); 
-								else Star(commands[1], false); }
+								else star(commands[1], false); }
 		else if (c == "props") {if (argcount != 1 || !tail.empty()) LF.usage("props <name>"); 
-								else Props(commands[1]); }
+								else details(commands[1]); }
 		else if (c == "rm") {	if (argcount != 1 || !tail.empty()) LF.usage("rm <name>"); 
-								else Rm(commands[1]); }
+								else rm(commands[1]); }
 		else if (c == "bin") { 	if (argcount) LF.usage("bin"); 
-								else Bin(); }
+								else movetobin(); }
 		else if (c == "restore") {if (argcount != 1 || !tail.empty()) LF.usage("restore <n>");
-								else Restore(commands[1]); }
+								else restore(commands[1]); }
 		else if (c == "emptybin") { if (argcount) LF.usage("emptybin"); 
 									else EmptyBin(); }
-		else if (c == "as")		As(commands, tail);
+		else if (c == "as")		as(commands, tail);
 		else if (c == "show") { if (argcount) LF.usage("show"); 
 								else Show(); }
 		else if (c == "authors") { 	if (argcount) LF.usage("authors"); 

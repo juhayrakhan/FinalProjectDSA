@@ -3,424 +3,549 @@
 #include "../basic structures/minheap.h"
 using namespace std;
 
-bool Engine::validRef(const string& t) {
-	if (t.empty()) return false;
-	if (t[0] != '/') return validName(t);
-	int i = 1;
-	if (i >= t.size()) return false;
-	while (i <= t.size()) {
-		int j = t.find('/', i);
-		if (j < 0) j = t.size();
-		if (!validName(t.substr(i, j - i))) return false;
-		i = j + 1;
-	}
-	return true;
+static bool sortPostingsAsc(const Posting& a, const Posting& b) {
+	return cmpPost(a, b) < 0;
 }
 
-string Engine::absRef(Doc* d, const string& t) {
-	if (t[0] == '/') return t;
-	string f = d->node->parent->path;
-	return f == "/" ? "/" + t : f + "/" + t;
+static bool sortWordsAsc(const string& a, const string& b) {
+	return a < b;
 }
 
-void Engine::scanRefs(const string& text, int kind, DynamicArray<string>& out) {
-	string op = kind ? "{{embed:" : "[[", cl = kind ? "}}" : "]]";
-	int i = 0;
-	for (;;) {
-		int a = text.find(op, i);
-		if (a < 0) break;
-		int s = a + op.size();
-		int e = text.find(cl, s);
-		if (e < 0) break;
-		string t = text.substr(s, e - s);
-		if (validRef(t)) { out.push(t); i = e + 2; }
-		else i = a + 1;
-	}
+string Engine::absRef(Doc* doc, const string& refPath) {
+	if (refPath[0] == '/') return refPath;
+	string folder = doc->node->parent->path;
+	if (folder == "/") return "/" + refPath;
+	return folder + "/" + refPath;
 }
 
-bool Engine::wouldCycle(Doc* u, Doc* v, string& cyc) {
+bool Engine::wouldCycle(Doc* srcDoc, Doc* targetDoc, string& cyclePath) {
 	DynamicArray<unsigned int> cycleIds;
-	if (!docgraph.wouldCreateCycle(u->id, v->id, cycleIds)) return false;
-	if (u == v) { cyc = dispName(u) + " -> " + dispName(v); return true; }
-	cyc = "";
-	for (int i = cycleIds.size() - 1; i >= 0; i--) {
-		Doc** d = docById.find(cycleIds[i]);
-		if (d) cyc += dispName(*d) + " -> ";
+	if (!docgraph.wouldCreateCycle(srcDoc->id, targetDoc->id, cycleIds)) return false;
+
+	if (srcDoc == targetDoc) {
+		cyclePath = display(srcDoc) + " -> " + display(targetDoc);
+		return true;
 	}
-	cyc += dispName(v);
+
+	cyclePath = "";
+	for (int i = cycleIds.size() - 1; i >= 0; i--) {
+		Doc** nodeDoc = docById.find(cycleIds[i]);
+		if (nodeDoc) cyclePath += display(*nodeDoc) + " -> ";
+	}
+	cyclePath += display(targetDoc);
 	return true;
 }
 
-bool Engine::addRef(Doc* s, int k, const string& path, int d, string* cyc, int mode, int* where) {
-	Doc* t = docAt(path);
-	int w = 0;
-	if (d > 0) {
-		if (t) {
-			if (k == 1 && mode != 0 && !docgraph.hasEdge(s->id, t->id, k)) {
-				string c;
-				if (wouldCycle(s, t, c)) {
-					if (mode == 1) { if (cyc) *cyc = c; return false; }
-					docgraph.addUnresolved(s->id, k, path, d);
-					if (where) *where = 2;
+bool Engine::addRef(Doc* srcDoc, int kind, const string& path, int delta, string* cycleOut, int mode, int* appliedType) {
+	Doc* targetDoc = getdoc(path);
+	int status = 0;
+
+	if (delta > 0) {
+		if (targetDoc) {
+			if (kind == 1 && mode != 0 && !docgraph.hasEdge(srcDoc->id, targetDoc->id, kind)) {
+				string cycleStr;
+				if (wouldCycle(srcDoc, targetDoc, cycleStr)) {
+					if (mode == 1) {
+						if (cycleOut) *cycleOut = cycleStr;
+						return false;
+					}
+					docgraph.addUnresolved(srcDoc->id, kind, path, delta);
+					if (appliedType) *appliedType = 2;
 					return true;
 				}
 			}
-			docgraph.addEdge(s->id, t->id, k, d); w = 1;
+			docgraph.addEdge(srcDoc->id, targetDoc->id, kind, delta);
+			status = 1;
 		}
-		else { docgraph.addUnresolved(s->id, k, path, d); w = 2; }
+		else {
+			docgraph.addUnresolved(srcDoc->id, kind, path, delta);
+			status = 2;
+		}
 	}
 	else {
-		if (t && docgraph.hasEdge(s->id, t->id, k)) { docgraph.addEdge(s->id, t->id, k, d); w = 1; }
-		else { docgraph.addUnresolved(s->id, k, path, d); w = 2; }
+		if (targetDoc && docgraph.hasEdge(srcDoc->id, targetDoc->id, kind)) {
+			docgraph.addEdge(srcDoc->id, targetDoc->id, kind, delta);
+			status = 1;
+		}
+		else {
+			docgraph.addUnresolved(srcDoc->id, kind, path, delta);
+			status = 2;
+		}
 	}
-	if (where) *where = w;
+
+	if (appliedType) *appliedType = status;
 	return true;
 }
 
-void Engine::addDelta(DynamicArray<Delta>& a, int k, const string& path, int d) {
-	for (int i = 0; i < a.size(); i++) if (a[i].k == k && a[i].path == path) { a[i].d += d; return; }
-	Delta x; x.k = k; x.path = path; x.d = d;
-	a.push(x);
+void Engine::addDelta(DynamicArray<Delta>& deltas, int kind, const string& path, int change) {
+	for (int i = 0; i < deltas.size(); i++)
+		if (deltas[i].k == kind && deltas[i].path == path) {
+			deltas[i].d += change;
+			return;
+	}
+	Delta entry;
+	entry.k = kind;
+	entry.path = path;
+	entry.d = change;
+	deltas.push(entry);
 }
 
-void Engine::textDeltas(Doc* doc, const string& text, int sign, DynamicArray<Delta>& out) {
-	for (int k = 0; k < 2; k++) {
-		DynamicArray<string> r;
-		scanRefs(text, k, r);
-		for (int i = 0; i < r.size(); i++) addDelta(out, k, absRef(doc, r[i]), sign);
+void Engine::textDeltas(Doc* doc, const string& text, int sign, DynamicArray<Delta>& deltas) {
+	for (int kind = 0; kind < 2; kind++) {
+		DynamicArray<string> refs;
+		scandirectory(text, kind, refs);
+		for (int i = 0; i < refs.size(); i++)
+			addDelta(deltas, kind, absRef(doc, refs[i]), sign);
 	}
 }
 
-bool Engine::applyGraphOps(Doc* d, CircularQueue<Operation>& ops, string& cyc) {
-	DynamicArray<Delta> ds;
+bool Engine::applyGraphOps(Doc* doc, CircularQueue<Operation>& ops, string& cyclePath) {
+	DynamicArray<Delta> deltas;
 	for (int i = 0; i < ops.size(); i++) {
-		Operation& o = ops.get(i);
-		if (o.type == OP_INS) textDeltas(d, o.newText, 1, ds);
-		else if (o.type == OP_DEL) textDeltas(d, o.oldText, -1, ds);
-		else { textDeltas(d, o.oldText, -1, ds); textDeltas(d, o.newText, 1, ds); }
+		Operation& op = ops.get(i);
+		if (op.type == OP_INS) {
+			textDeltas(doc, op.newText, 1, deltas);
+		}
+		else if (op.type == OP_DEL) {
+			textDeltas(doc, op.oldText, -1, deltas);
+		}
+		else {
+			textDeltas(doc, op.oldText, -1, deltas);
+			textDeltas(doc, op.newText, 1, deltas);
+		}
 	}
-	DynamicArray<int> where;                          		for (int i = 0; i < ds.size(); i++) {
-		int w = 0;
-		if (ds[i].d != 0 && !addRef(d, ds[i].k, ds[i].path, ds[i].d, &cyc, 1, &w)) {
+
+	DynamicArray<int> appliedTypes;
+	for (int i = 0; i < deltas.size(); i++) {
+		int status = 0;
+		if (deltas[i].d != 0 && !addRef(doc, deltas[i].k, deltas[i].path, deltas[i].d, &cyclePath, 1, &status)) {
+			// Roll back previously applied deltas so failed saves/merges stay atomic
 			for (int j = i - 1; j >= 0; j--) {
-				if (ds[j].d == 0) continue;
-				if (where[j] == 1) { Doc* t = docAt(ds[j].path); if (t) docgraph.addEdge(d->id, t->id, ds[j].k, -ds[j].d); }
-				else docgraph.addUnresolved(d->id, ds[j].k, ds[j].path, -ds[j].d);
+				if (deltas[j].d == 0) continue;
+				if (appliedTypes[j] == 1) {
+					Doc* targetDoc = getdoc(deltas[j].path);
+					if (targetDoc) docgraph.addEdge(doc->id, targetDoc->id, deltas[j].k, -deltas[j].d);
+				}
+				else {
+					docgraph.addUnresolved(doc->id, deltas[j].k, deltas[j].path, -deltas[j].d);
+				}
 			}
 			return false;
 		}
-		where.push(w);
+		appliedTypes.push(status);
 	}
 	return true;
 }
 
-void Engine::rebuildGraph(Doc* d) {
-	for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x))
-		for (int k = 0; k < 2; k++) {
-			DynamicArray<string> r;
-			scanRefs(x->text, k, r);
-			for (int i = 0; i < r.size(); i++) addRef(d, k, absRef(d, r[i]), 1, 0, k ? 2 : 0);
-		}
+void Engine::rebuildGraph(Doc* doc) {
+	for (AvlNode* node = doc->tree.first(); node; node = AVLTree::next(node))
+		for (int kind = 0; kind < 2; kind++) {
+			DynamicArray<string> refs;
+			scandirectory(node->text, kind, refs);
+			for (int i = 0; i < refs.size(); i++) 
+				addRef(doc, kind, absRef(doc, refs[i]), 1, nullptr, kind ? 2 : 0);
+	}
 }
 
 void Engine::healAll() {
-	for (int di = 0; di < docs.size(); di++) {
-		Doc* s = docs[di];
-		if (s->inBin) continue;
-		GraphNode* gn = docgraph.get(s->id);
-		if (!gn) continue;
-		for (int k = 0; k < 2; k++) {
-			for (int i = 0; i < gn->unres[k].size();) {
-				Doc* t = docAt(gn->unres[k][i].path);
-				string c;
-				if (t && !(k == 1 && wouldCycle(s, t, c))) {
-					docgraph.addEdge(s->id, t->id, k, gn->unres[k][i].count);
-					gn->unres[k].removeAt(i);
+	for (int docIdx = 0; docIdx < docs.size(); docIdx++) {
+		Doc* srcDoc = docs[docIdx];
+		if (srcDoc->inBin) continue;
+		GraphNode* graphNode = docgraph.get(srcDoc->id);
+		if (!graphNode) continue;
+
+		for (int kind = 0; kind < 2; kind++) {
+			for (int i = 0; i < graphNode->unres[kind].size();) {
+				Doc* targetDoc = getdoc(graphNode->unres[kind][i].path);
+				string cycleStr;
+				if (targetDoc && !(kind == 1 && wouldCycle(srcDoc, targetDoc, cycleStr))) {
+					docgraph.addEdge(srcDoc->id, targetDoc->id, kind, graphNode->unres[kind][i].count);
+					graphNode->unres[kind].removeAt(i);
 				}
-				else i++;
+				else {
+					i++;
+				}
 			}
 		}
 	}
 }
 
-void Engine::idxAdd(Doc* d, unsigned long long line, const string& text) {
-	DynamicArray<string> tk; uniquewords(text, tk);
-	Posting p; p.file = d->id; p.line = line;
-	for (int i = 0; i < tk.size(); i++) index.insert(tk[i], p);
+void Engine::idxAdd(Doc* doc, unsigned long long lineId, const string& text) {
+	DynamicArray<string> words;
+	uniquewords(text, words);
+	Posting post;
+	post.file = doc->id;
+	post.line = lineId;
+	for (int i = 0; i < words.size(); i++)
+		index.insert(words[i], post);
 }
 
-void Engine::idxDel(Doc* d, unsigned long long line, const string& text) {
-	DynamicArray<string> tk; uniquewords(text, tk);
-	Posting p; p.file = d->id; p.line = line;
-	for (int i = 0; i < tk.size(); i++) index.remove(tk[i], p);
+void Engine::idxDel(Doc* doc, unsigned long long lineId, const string& text) {
+	DynamicArray<string> words;
+	uniquewords(text, words);
+	Posting post;
+	post.file = doc->id;
+	post.line = lineId;
+	for (int i = 0; i < words.size(); i++)
+		index.remove(words[i], post);
 }
 
-void Engine::indexOps(Doc* d, CircularQueue<Operation>& ops) {
+void Engine::indexOps(Doc* doc, CircularQueue<Operation>& ops) {
 	for (int i = 0; i < ops.size(); i++) {
-		Operation& o = ops.get(i);
-		if (o.type == OP_INS) idxAdd(d, o.id, o.newText);
-		else if (o.type == OP_DEL) idxDel(d, o.id, o.oldText);
+		Operation& op = ops.get(i);
+		if (op.type == OP_INS) 
+			idxAdd(doc, op.id, op.newText);
+		else if (op.type == OP_DEL) 
+			idxDel(doc, op.id, op.oldText);
 		else {
-			DynamicArray<string> a, b;
-			uniquewords(o.oldText, a); uniquewords(o.newText, b);
-			Posting p; p.file = d->id; p.line = o.id;
-			for (int j = 0; j < a.size(); j++) if (!exists(b, a[j])) index.remove(a[j], p);
-			for (int j = 0; j < b.size(); j++) if (!exists(a, b[j])) index.insert(b[j], p);
+			DynamicArray<string> oldWords, newWords;
+			uniquewords(op.oldText, oldWords);
+			uniquewords(op.newText, newWords);
+			Posting post;
+			post.file = doc->id;
+			post.line = op.id;
+			for (int j = 0; j < oldWords.size(); j++) 
+				if (!exists(newWords, oldWords[j]))
+					index.remove(oldWords[j], post);
+			for (int j = 0; j < newWords.size(); j++)
+				if (!exists(oldWords, newWords[j])) index.insert(newWords[j], post);
 		}
 	}
 }
 
-void Engine::Search(const string& arg) {
-	string w = arg; bool prefix = false;
-	if (!w.empty() && w[w.size() - 1] == '*') { prefix = true; w.erase(w.size() - 1); }
-	bool good = !w.empty();
-	for (int i = 0; i < w.size(); i++) if (!isCharacter(w[i])) good = false;
-	if (!good) { LF.printerr("search takes one word or a prefix ending in *"); return; }
-	w = lower(w);
-	int live = 0, passed = 0;
+void Engine::Search(const string& queryArg) {
+	string term = queryArg;
+	bool isPrefix = false;
+	if (!term.empty() && term[term.size() - 1] == '*') {
+		isPrefix = true;
+		term.erase(term.size() - 1);
+	}
+
+	bool validQuery = !term.empty();
+	for (int i = 0; i < (int)term.size(); i++) {
+		if (!isCharacter(term[i])) validQuery = false;
+	}
+	if (!validQuery) {
+		LF.printerr("search takes one word or a prefix ending in *");
+		return;
+	}
+
+	term = lower(term);
+	int liveDocs = 0, bloomPassed = 0;
 	for (int i = 0; i < docs.size(); i++) {
 		if (docs[i]->inBin) continue;
-		live++;
-		if (!prefix && docs[i]->head->bloom->test(w)) passed++;
+		liveDocs++;
+		if (!isPrefix && docs[i]->head->bloom->test(term)) bloomPassed++;
 	}
-	DynamicArray<Posting> ps;
-	if (prefix) {
-		index.scanPrefix(w, ps);
-		stableSort(ps, [](const Posting& a, const Posting& b) { return cmpPost(a, b) < 0; });
+
+	DynamicArray<Posting> postings;
+	if (isPrefix) {
+		index.scanPrefix(term, postings);
+		stableSort(postings, sortPostingsAsc);
 	}
 	else {
-		if (passed == 0) { LF.print_wline("no matches"); return; }
-		DynamicArray<Posting>* L = index.get(w);
-		if (L) for (int i = 0; i < L->size(); i++) ps.push((*L)[i]);
+		if (bloomPassed == 0) {
+			LF.print_wline("no matches");
+			return;
+		}
+		DynamicArray<Posting>* bucket = index.get(term);
+		if (bucket) {
+			for (int i = 0; i < bucket->size(); i++) postings.push((*bucket)[i]);
+		}
 	}
-	int matches = 0, ndocs = 0; unsigned int lastDoc = 0;
-	DynamicArray<string> out;
-	for (int i = 0; i < ps.size(); i++) {
-		if (i && cmpPost(ps[i], ps[i - 1]) == 0) continue;           			Doc** dp = docById.find(ps[i].file);
-		if (!dp || (*dp)->inBin) continue;
-		Doc* d = *dp;
-		if (!prefix && !d->head->bloom->test(w)) continue;
-		AvlNode* n = d->tree.find(ps[i].line);
-		if (!n) continue;                                            			out.push(dispName(d) + ":" + LF.stringifynum(d->tree.rank(n)) + " [" + n->author + "] " + n->text);
-		matches++;
-		if (d->id != lastDoc || ndocs == 0) { ndocs++; lastDoc = d->id; }
+
+	int matchCount = 0, docCount = 0;
+	unsigned int prevDocId = 0;
+	DynamicArray<string> linesOut;
+
+	for (int i = 0; i < postings.size(); i++) {
+		if (i > 0 && cmpPost(postings[i], postings[i - 1]) == 0) continue;
+		Doc** docPtr = docById.find(postings[i].file);
+		if (!docPtr || (*docPtr)->inBin) continue;
+		Doc* doc = *docPtr;
+		if (!isPrefix && !doc->head->bloom->test(term)) continue;
+
+		AvlNode* lineNode = doc->tree.find(postings[i].line);
+		if (!lineNode) continue;
+
+		linesOut.push(display(doc) + ":" + LF.stringifynum(doc->tree.rank(lineNode)) + " [" + lineNode->author + "] " + lineNode->text);
+		matchCount++;
+		if (doc->id != prevDocId || docCount == 0) {
+			docCount++;
+			prevDocId = doc->id;
+		}
 	}
-	if (matches == 0) { LF.print_wline("no matches"); return; }
-	for (int i = 0; i < out.size(); i++) LF.print_wline(out[i]);
-	LF.print_wline(LF.stringifynum(matches) + (matches == 1 ? " match" : " matches") +
-		" in " + LF.plural(ndocs, "document") + " (bloom: " +
-		(prefix ? string("skipped for prefix queries") : LF.stringifynum(passed) + " of " + LF.stringifynum(live) + " documents passed") + ")");
+
+	if (matchCount == 0) {
+		LF.print_wline("no matches");
+		return;
+	}
+
+	for (int i = 0; i < linesOut.size(); i++) LF.print_wline(linesOut[i]);
+	LF.print_wline(LF.stringifynum(matchCount) + (matchCount == 1 ? " match" : " matches") +
+		" in " + LF.plural(docCount, "document") + " (bloom: " +
+		(isPrefix ? string("skipped for prefix queries") : LF.stringifynum(bloomPassed) + " of " + LF.stringifynum(liveDocs) + " documents passed") + ")");
 }
 
 void Engine::Backlinks() {
-	if (!activedoc) { LF.printerr("no document is open"); return; }
-	GraphNode* gn = docgraph.get(activedoc->id);
-	if (!gn) return;
-	for (int i = 0; i < gn->in[0].size(); i++) {
-		Doc** s = docById.find(gn->in[0][i].other);
-		if (s) LF.print_wline(dispName(*s));
+	if (!activedoc) {
+		LF.printerr("no document is open"); return; }
+
+	GraphNode* graphNode = docgraph.get(activedoc->id);
+	if (!graphNode) return;
+
+	for (int i = 0; i < graphNode->in[0].size(); i++) {
+		Doc** srcDoc = docById.find(graphNode->in[0][i].other);
+		if (srcDoc)
+			LF.print_wline(display(*srcDoc));
 	}
 }
 
-void Engine::Related(const string& a) {
-	int h;
-	if (!integerr(a, h) || h < 1) { LF.usage("related <h>"); return; }
+void Engine::Related(const string& hopsStr) {
+	int maxHops;
+	if (!integerr(hopsStr, maxHops) || maxHops < 1) { LF.usage("related <h>"); return; }
 	if (!activedoc) { LF.printerr("no document is open"); return; }
+
 	HashMap<unsigned long long, char, HId> visited;
-	CircularQueue<Doc*> q; CircularQueue<int> dist;
+	CircularQueue<Doc*> queue;
+	CircularQueue<int> depths;
 	visited.put(activedoc->id, 1);
-	q.push(activedoc); dist.push(0);
-	while (q.size()) {
-		Doc* x = q.pop(); int dx = dist.pop();
-		if (dx >= h) continue;
-		GraphNode* gn = docgraph.get(x->id);
-		if (!gn) continue;
-		for (int i = 0; i < gn->out[0].size(); i++) {
-			unsigned int yId = gn->out[0][i].other;
-			if (visited.find(yId)) continue;
-			Doc** y = docById.find(yId);
-			if (!y) continue;
-			visited.put(yId, 1);
-			LF.print_wline(LF.stringifynum(dx + 1) + " " + dispName(*y));
-			q.push(*y); dist.push(dx + 1);
+	queue.push(activedoc);
+	depths.push(0);
+
+	while (queue.size() > 0) {
+		Doc* currDoc = queue.pop();
+		int currDepth = depths.pop();
+		if (currDepth >= maxHops) continue;
+
+		GraphNode* graphNode = docgraph.get(currDoc->id);
+		if (!graphNode) continue;
+
+		for (int i = 0; i < graphNode->out[0].size(); i++) {
+			unsigned int nextId = graphNode->out[0][i].other;
+			if (visited.find(nextId)) continue;
+			Doc** nextDoc = docById.find(nextId);
+			if (!nextDoc) continue;
+
+			visited.put(nextId, 1);
+			LF.print_wline(LF.stringifynum(currDepth + 1) + " " + display(*nextDoc));
+			queue.push(*nextDoc);
+			depths.push(currDepth + 1);
 		}
 	}
 }
 
 void Engine::Broken() {
 	for (int i = 0; i < docs.size(); i++) {
-		Doc* d = docs[i];
-		if (d->inBin) continue;
-		GraphNode* gn = docgraph.get(d->id);
-		if (!gn) continue;
-		for (int k = 0; k < 2; k++)
-			for (int j = 0; j < gn->unres[k].size(); j++)
-				LF.print_wline(dispName(d) + " -> " + dispPath(gn->unres[k][j].path) + (k ? " (embed)" : " (link)"));
+		Doc* doc = docs[i];
+		if (doc->inBin) continue;
+		GraphNode* graphNode = docgraph.get(doc->id);
+		if (!graphNode) continue;
+
+		for (int kind = 0; kind < 2; kind++)
+			for (int j = 0; j < graphNode->unres[kind].size(); j++) 
+				LF.print_wline(display(doc) + " -> " + display(graphNode->unres[kind][j].path) + (kind ? " (embed)" : " (link)"));
 	}
 }
 
 void Engine::Orphans() {
 	for (int i = 0; i < docs.size(); i++) {
 		if (docs[i]->inBin) continue;
-		GraphNode* gn = docgraph.get(docs[i]->id);
-		if (gn && gn->in[0].empty()) LF.print_wline(dispName(docs[i]));
+		GraphNode* graphNode = docgraph.get(docs[i]->id);
+		if (graphNode && graphNode->in[0].empty())
+			LF.print_wline(display(docs[i]));
 	}
 }
 
-void Engine::Similar(DynamicArray<string>& t) {
-	int k, pct = 80;
-	if (!integerr(t[1], k) || k < 1 || (t.size() > 2 && (!integerr(t[2], pct) || pct > 100))) { LF.usage("similar <k> [percent]"); return; }
-	DynamicArray<Sh> sh;
-	for (int i = 0; i < docs.size(); i++) {
-		Doc* d = docs[i];
-		if (d->inBin) continue;
-		DynamicArray<string> all, tk;
-		for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x)) {
-			cleanstring(x->text, tk);
-			for (int j = 0; j < tk.size(); j++) all.push(tk[j]);
-		}
-		if (all.size() < 3) continue;
-		Sh s; s.d = d;
-		s.set = allocate<HashMap<string, char, HStr>>();
-		s.list = allocate<DynamicArray<string>>();
-		for (int j = 0; j + 2 < all.size(); j++) {
-			string g = all[j] + " " + all[j + 1] + " " + all[j + 2];
-			if (!s.set->find(g)) { s.set->put(g, 1); s.list->push(g); }
-		}
-		s.n = s.list->size();
-		s.bf = new Bloom((unsigned int)(10 * s.n), 7);
-		track::made++;
-		for (int j = 0; j < s.n; j++) s.bf->add((*s.list)[j]);
-		sh.push(s);
+bool Engine::buildDocShingles(Doc* doc, Sh& out) {
+	DynamicArray<string> allTokens, lineTokens;
+	for (AvlNode* node = doc->tree.first(); node; node = AVLTree::next(node)) {
+		cleanstring(node->text, lineTokens);
+		for (int j = 0; j < lineTokens.size(); j++) allTokens.push(lineTokens[j]);
 	}
-	MinHeap heap(k);
-	int visit = 0;
-	for (int i = 0; i < sh.size(); i++)
-		for (int j = i + 1; j < sh.size(); j++) {
-			visit++;
-			long ab, ba, eab, eba;
-			pairCounts(sh[i], sh[j], ab, ba, eab, eba);
-			double est = pickFrac(ab, sh[i].n, ba, sh[j].n);
-			if (est < pct / 100.0) continue;
-			HeapItem it; it.score = est; it.visit = visit; it.arr = i; it.b = j;
-			heap.offer(it);
-		}
-	if (heap.h.size() == 0) LF.print_wline("no pairs at or above " + LF.stringifynum(pct) + "%");
-	else {
-		DynamicArray<HeapItem> res;
-		while (heap.h.size()) res.push(heap.popMin());
-		LF.print_wline("rank A B bloom exact note");
-		for (int r = res.size() - 1, rank = 1; r >= 0; r--, rank++) {
-			Sh& A = sh[res[r].arr]; Sh& B = sh[res[r].b];
-			long ab, ba, eab, eba;
-			pairCounts(A, B, ab, ba, eab, eba);
-			long bn, bd, en, ed;
-			pickPair(ab, A.n, ba, B.n, bn, bd);
-			pickPair(eab, A.n, eba, B.n, en, ed);
-			string line = LF.stringifynum(rank) + " " + dispName(A.d) + " " + dispName(B.d) + " " + LF.stringifynum(nearestperc(bn, bd)) + "% " + LF.stringifynum(nearestperc(en, ed)) + "%";
-			DynamicArray<CommitNode*> la, lb; CommitNode* lca; int sa, sb;
-			dag.findLCA(A.d->head, B.d->head, lca, la, lb, sa, sb);
-			if (lca) line += " fork-related (LCA " + LF.cid(lca->num) + ")";
-			LF.print_wline(line);
+	if (allTokens.size() < 3) return false;
+	out.d = doc;
+	out.set = allocate<HashMap<string, char, HStr>>();
+	out.list = allocate<DynamicArray<string>>();
+	for (int j = 0; j + 2 < allTokens.size(); j++) {
+		string shingle = allTokens[j] + " " + allTokens[j + 1] + " " + allTokens[j + 2];
+		if (!out.set->find(shingle)) {
+			out.set->put(shingle, 1);
+			out.list->push(shingle);
 		}
 	}
-	for (int i = 0; i < sh.size(); i++) {
-		deallocate(sh[i].bf);
-		deallocate(sh[i].set);
-		deallocate(sh[i].list);
+	out.n = out.list->size();
+	out.bf = new Bloom((unsigned int)(10 * out.n), 7);
+	track::made++;
+	for (int j = 0; j < out.n; j++) {
+		out.bf->add((*out.list)[j]);
 	}
-}
-
-void Engine::pairCounts(Sh& A, Sh& B, long& ab, long& ba, long& eab, long& eba) {
-	ab = ba = eab = eba = 0;
-	for (int i = 0; i < A.n; i++) { if (B.bf->test((*A.list)[i])) ab++; if (B.set->find((*A.list)[i])) eab++; }
-	for (int i = 0; i < B.n; i++) { if (A.bf->test((*B.list)[i])) ba++; if (A.set->find((*B.list)[i])) eba++; }
-}
-
-void Engine::pickPair(long x1, long d1, long x2, long d2, long& n, long& d) {
-	if (x1 * d2 >= x2 * d1) { n = x1; d = d1; }
-	else { n = x2; d = d2; }
-}
-
-double Engine::pickFrac(long x1, long d1, long x2, long d2) {
-	long n, d;
-	pickPair(x1, d1, x2, d2, n, d);
-	return (double)n / (double)d;
-}
-
-bool Engine::blockedWordOk(const string& w) {
-	if (w.empty()) return false;
-	for (int i = 0; i < w.size(); i++) if (!isCharacter(w[i])) return false;
 	return true;
 }
 
-bool Engine::isBlockedTok(const string& tok) {
-	if (!bl.allPositive(tok)) { avoided++; return false; }
-	return blocked.find(tok) != 0;
+void Engine::freeShingleList(DynamicArray<Sh>& shList) {
+	for (int i = 0; i < shList.size(); i++) {
+		deallocate<>(shList[i].bf);
+		deallocate<>(shList[i].set);
+		deallocate<>(shList[i].list);
+	}
 }
 
-void Engine::warnText(int n, const string& text) {
-	DynamicArray<string> tk, warned;
-	cleanstring(text, tk);
-	for (int i = 0; i < tk.size(); i++)
-		if (isBlockedTok(tk[i]) && !exists(warned, tk[i])) {
-			warned.push(tk[i]);
-			LF.print_wline("warning: line " + LF.stringifynum(n) + " contains blocked word \"" + tk[i] + "\"");
+void Engine::Similar(DynamicArray<string>& args) {
+	int topK, thresholdPct = 80;
+	if (!integerr(args[1], topK) || topK < 1 ||
+		(args.size() > 2 && (!integerr(args[2], thresholdPct) || thresholdPct > 100))) {
+		LF.usage("similar <k> [percent]");
+		return;
+	}
+	DynamicArray<Sh> shList;
+	for (int i = 0; i < docs.size(); i++) {
+		if (docs[i]->inBin) continue;
+		Sh entry;
+		if (buildDocShingles(docs[i], entry)) shList.push(entry);
+	}
+	MinHeap topPairs(topK);
+	int pairOrder = 0;
+	for (int i = 0; i < shList.size(); i++) {
+		for (int j = i + 1; j < shList.size(); j++) {
+			pairOrder++;
+			long bloomAB, bloomBA, exactAB, exactBA;
+			pairCounts(shList[i], shList[j], bloomAB, bloomBA, exactAB, exactBA);
+			double score = pickFrac(bloomAB, shList[i].n, bloomBA, shList[j].n);
+			if (score < thresholdPct / 100.0) continue;
+			HeapItem item;
+			item.score = score;
+			item.visit = pairOrder;
+			item.arr = i;
+			item.b = j;
+			topPairs.offer(item);
 		}
+	}
+	if (topPairs.h.size() == 0) {
+		LF.print_wline("no pairs at or above " + LF.stringifynum(thresholdPct) + "%");
+	}
+	else {
+		DynamicArray<HeapItem> ranked;
+		while (topPairs.h.size() > 0) ranked.push(topPairs.popMin());
+		LF.print_wline("rank A B bloom exact note");
+		for (int r = ranked.size() - 1, rank = 1; r >= 0; r--, rank++) {
+			Sh& docA = shList[ranked[r].arr];
+			Sh& docB = shList[ranked[r].b];
+			long bloomAB, bloomBA, exactAB, exactBA;
+			pairCounts(docA, docB, bloomAB, bloomBA, exactAB, exactBA);
+			long bNum, bDen, eNum, eDen;
+			pickPair(bloomAB, docA.n, bloomBA, docB.n, bNum, bDen);
+			pickPair(exactAB, docA.n, exactBA, docB.n, eNum, eDen);
+			string row = LF.stringifynum(rank) + " " + display(docA.d) + " " + display(docB.d) + " " +
+				LF.stringifynum(nearestperc(bNum, bDen)) + "% " + LF.stringifynum(nearestperc(eNum, eDen)) + "%";
+			DynamicArray<CommitNode*> listA, listB;
+			CommitNode* lca = nullptr;
+			int stampA = 0, stampB = 0;
+			dag.findLCA(docA.d->head, docB.d->head, lca, listA, listB, stampA, stampB);
+			if (lca) row += " fork-related (LCA " + LF.cid(lca->num) + ")";
+			LF.print_wline(row);
+		}
+	}
+	freeShingleList(shList);
 }
 
-void Engine::Block(const string& a) {
-	string w = lower(a);
-	if (!blockedWordOk(w)) { LF.printerr("a blocked word may contain only letters and digits"); return; }
-	if (blocked.find(w)) { LF.printerr(w + " is already blocked"); return; }
-	blocked.put(w, 1);
-	bl.inc(w);
-	LF.print_wline("blocked " + w);
+void Engine::pairCounts(Sh& docA, Sh& docB, long& bloomAB, long& bloomBA, long& exactAB, long& exactBA) {
+	bloomAB = bloomBA = exactAB = exactBA = 0;
+	for (int i = 0; i < docA.n; i++) {
+		if (docB.bf->test((*docA.list)[i])) bloomAB++;
+		if (docB.set->find((*docA.list)[i])) exactAB++;
+	}
+	for (int i = 0; i < docB.n; i++) {
+		if (docA.bf->test((*docB.list)[i])) bloomBA++;
+		if (docA.set->find((*docB.list)[i])) exactBA++;
+	}
 }
 
-void Engine::Unblock(const string& a) {
-	string w = lower(a);
-	if (!blocked.find(w)) { LF.printerr(w + " is not blocked"); return; }
-	blocked.erase(w);
-	bl.dec(w);
-	LF.print_wline("unblocked " + w);
+bool Engine::blockedWordOk(const string& word) {
+	if (word.empty()) return false;
+	for (int i = 0; i < (int)word.size(); i++) {
+		if (!isCharacter(word[i])) return false;
+	}
+	return true;
+}
+
+bool Engine::isBlockedTok(const string& token) {
+	if (!bl.allPositive(token)) {
+		avoided++;
+		return false;
+	}
+	return blocked.find(token) != nullptr;
+}
+
+void Engine::warnText(int lineNum, const string& text) {
+	DynamicArray<string> tokens, alreadyWarned;
+	cleanstring(text, tokens);
+	for (int i = 0; i < tokens.size(); i++) 
+		if (isBlockedTok(tokens[i]) && !exists(alreadyWarned, tokens[i])) {
+			alreadyWarned.push(tokens[i]);
+			LF.print_wline("warning: line " + LF.stringifynum(lineNum) + " contains blocked word \"" + tokens[i] + "\"");
+	}
+}
+
+void Engine::Block(const string& rawWord) {
+	string word = lower(rawWord);
+	if (!blockedWordOk(word)) { LF.printerr("a blocked word may contain only letters and digits"); return; }
+	if (blocked.find(word)) { LF.printerr(word + " is already blocked"); return; }
+	blocked.put(word, 1);
+	bl.inc(word);
+	LF.print_wline("blocked " + word);
+}
+
+void Engine::Unblock(const string& rawWord) {
+	string word = lower(rawWord);
+	if (!blocked.find(word)) { LF.printerr(word + " is not blocked"); return; }
+	blocked.erase(word);
+	bl.dec(word);
+	LF.print_wline("unblocked " + word);
 }
 
 void Engine::Blocked() {
-	DynamicArray<string> ws;
-	for (int i = 0; i < blocked.nb; i++)
-		for (HashMap<string, char, HStr>::Node* x = blocked.b[i]; x; x = x->next) ws.push(x->key);
-	stableSort(ws, [](const string& a, const string& b) { return a < b; });
-	for (int i = 0; i < ws.size(); i++) LF.print_wline(ws[i]);
+	DynamicArray<string> words;
+	for (int i = 0; i < blocked.nb; i++) 
+		for (HashMap<string, char, HStr>::Node* node = blocked.b[i]; node; node = node->next) 
+			words.push(node->key);
+	stableSort(words, sortWordsAsc);
+	for (int i = 0; i < words.size(); i++) LF.print_wline(words[i]);
 	LF.print_wline("exact lookups avoided: " + LF.stringifynum(avoided));
 }
 
-void Engine::Fptest(const string& kind, const string& ms, const string& ks, const string& ns) {
+void Engine::Fptest(const string& kind, const string& mStr, const string& kStr, const string& nStr) {
 	int m, k, n;
-	bool counting = kind == "counting";
-	if ((kind != "bloom" && !counting) || !integerr(ms, m) || !integerr(ks, k) || !integerr(ns, n) ||
+	bool isCounting = (kind == "counting");
+	if ((kind != "bloom" && !isCounting) || !integerr(mStr, m) || !integerr(kStr, k) || !integerr(nStr, n) ||
 		m < 1 || k < 1 || n < 0 || m > 20000000 || k > 64) {
-		LF.usage("fptest <bloom|counting> <m> <k> <n>"); return;
+		LF.usage("fptest <bloom|counting> <m> <k> <n>");
+		return;
 	}
-	int hits = 0, sat = 0;
-	if (counting) {
-		CountingBloom f((unsigned int)m, (unsigned int)k);
-		for (int i = 0; i < n; i++) f.inc("w" + LF.stringifynum(i));
-		for (int i = 0; i < 10000; i++) if (f.allPositive("x" + LF.stringifynum(i))) hits++;
-		sat = f.saturated();
+	int falsePositives = 0, saturatedCount = 0;
+	if (isCounting) {
+		CountingBloom filter((unsigned int)m, (unsigned int)k);
+		for (int i = 0; i < n; i++) filter.inc("w" + LF.stringifynum(i));
+		for (int i = 0; i < 10000; i++) {
+			if (filter.allPositive("x" + LF.stringifynum(i))) falsePositives++;
+		}
+		saturatedCount = filter.saturated();
 	}
 	else {
-		Bloom f((unsigned int)m, (unsigned int)k);
-		for (int i = 0; i < n; i++) f.add("w" + LF.stringifynum(i));
-		for (int i = 0; i < 10000; i++) if (f.test("x" + LF.stringifynum(i))) hits++;
+		Bloom filter((unsigned int)m, (unsigned int)k);
+		for (int i = 0; i < n; i++) filter.add("w" + LF.stringifynum(i));
+		for (int i = 0; i < 10000; i++) {
+			if (filter.test("x" + LF.stringifynum(i))) falsePositives++;
+		}
 	}
-	double formula = bloomFalsePositiveRate(m, k, n);
-	char b1[64], b2[64];
-	snprintf(b1, sizeof b1, "%.2f%%", formula);
-	snprintf(b2, sizeof b2, "%.2f%%", hits / 100.0);
+	double expectedPct = bloomFalsePositiveRate(m, k, n);
+	char expectedBuf[64], measuredBuf[64];
+	snprintf(expectedBuf, sizeof expectedBuf, "%.2f%%", expectedPct);
+	snprintf(measuredBuf, sizeof measuredBuf, "%.2f%%", falsePositives / 100.0);
 	LF.print_wline("fptest " + kind + " m=" + LF.stringifynum(m) + " k=" + LF.stringifynum(k) + " n=" + LF.stringifynum(n));
-	LF.print_wline(string("formula : ") + b1 + " (1 - e^(-kn/m))^k");
-	LF.print_wline(string("measured : ") + b2 + " (" + LF.stringifynum(hits) + " of 10000 queries answered \"probably present\")");
-	if (counting) LF.print_wline("counters saturated at 15: " + LF.stringifynum(sat));
+	LF.print_wline(string("formula : ") + expectedBuf + " (1 - e^(-kn/m))^k");
+	LF.print_wline(string("measured : ") + measuredBuf + " (" + LF.stringifynum(falsePositives) + " of 10000 queries answered \"probably present\")");
+	if (isCounting) {
+		LF.print_wline("counters saturated at 15: " + LF.stringifynum(saturatedCount));
+	}
 }
-

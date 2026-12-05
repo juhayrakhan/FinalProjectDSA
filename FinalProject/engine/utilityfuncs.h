@@ -21,6 +21,16 @@ struct maths {
 		return val * powerof(val, power - 1);
 	}
 };
+inline void pickPair(long x1, long d1, long x2, long d2, long& n, long& d) {
+	if (x1 * d2 >= x2 * d1) { n = x1; d = d1; }
+	else { n = x2; d = d2; }
+}
+
+inline double pickFrac(long x1, long d1, long x2, long d2) {
+	long n, d;
+	pickPair(x1, d1, x2, d2, n, d);
+	return (double)n / (double)d;
+}
 
 inline double bloomFalsePositiveRate(int m, int k, int n) {
 	return maths<double>::powerof(1.0 - exp(-(double)k * n / m), k) * 100.0;

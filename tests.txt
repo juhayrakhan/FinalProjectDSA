@@ -342,12 +342,12 @@ bin
 rm future_doc.txt
 broken
 
-# Restore error cases
+# restore error cases
 restore
 restore abc
 restore 999
 
-# Restore item 1 (script.py)
+# restore item 1 (script.py)
 restore 1
 
 # Create name collision before restoring item 3 (future_doc.txt)
@@ -368,7 +368,7 @@ run nonexistent_script.txt
 
 fuzz
 fuzz abc 10
-fuzz 42 25
+fuzz 42 50
 
 # ------------------------------------------------------------------------------
 # 10. FINISH INVARIANT CHECK & EXIT (check off, exit)

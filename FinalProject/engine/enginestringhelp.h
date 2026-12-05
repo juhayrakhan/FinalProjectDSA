@@ -101,3 +101,72 @@ inline bool validAuthor(const string& s) {
 		if (!isCharacter(s[i])) return false;
 	return true;
 }
+
+inline string getextension(const string& n) {
+	int k = n.rfind('.');
+	return k < 0 ? string("") : n.substr(k + 1);
+}
+
+inline long docsize(Doc* d) {
+	long s = 0;
+	for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x))
+		s += x->text.size() + 1;
+	return s;
+}
+
+inline long getfilesize(FileNode* f, int key) {
+	return key == 1 ? (long)f->doc->lastMod : docsize(f->doc);
+}
+
+inline int comparesizes(FileNode* a, FileNode* b, int key) {
+	if (key == 0 || key == 3) {
+		string x = lower(key == 0 ? a->name : getextension(a->name)), y = lower(key == 0 ? b->name : getextension(b->name));
+		return x < y ? -1 : (y < x ? 1 : 0);
+	}
+	long x = getfilesize(a, key), y = getfilesize(b, key);
+	return x < y ? -1 : (y < x ? 1 : 0);
+}
+
+inline bool validDir(const string& t) {
+	if (t.empty()) return false;
+	if (t[0] != '/') return validName(t);
+	int i = 1;
+	if (i >= t.size()) return false;
+	while (i <= t.size()) {
+		int j = t.find('/', i);
+		if (j < 0) j = t.size();
+		if (!validName(t.substr(i, j - i))) return false;
+		i = j + 1;
+	}
+	return true;
+}
+
+inline void scandirectory(const string& text, int kind, DynamicArray<string>& out) {
+	string op = kind ? "{{embed:" : "[[", cl = kind ? "}}" : "]]";
+	int i = 0;
+	for (;;) {
+		int a = text.find(op, i);
+		if (a < 0) break;
+		int s = a + op.size();
+		int e = text.find(cl, s);
+		if (e < 0) break;
+		string t = text.substr(s, e - s);
+		if (validDir(t)) { out.push(t); i = e + 2; }
+		else i = a + 1;
+	}
+}
+
+inline string restoredName(const string& name) {
+	int dot = (int)name.rfind('.');
+	if (dot < 0) return name + "_restored";
+	return name.substr(0, dot) + "_restored" + name.substr(dot);
+}
+
+inline string fileLine(FileNode* f) {
+	bool a; LogFuncs LF(a);
+	string ret = "";
+	ret += (f->starred ? "* " : "");
+	ret += f->name + " " + LF.plural(f->doc->tree.size(), "line");
+	ret += " " + LF.stringifynum(docsize(f->doc)) + " B t=" + LF.stringifynum(f->doc->lastMod);
+	return ret;
+}

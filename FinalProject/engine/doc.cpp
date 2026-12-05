@@ -3,7 +3,9 @@ using namespace std;
 
 Doc* Engine::newDocRaw(FileNode* node) {
 	Doc* d = allocate<Doc>();
-	d->id = ++nextFile; d->node = node; d->lastMod = clock;
+	d->id = ++nextFile;
+	d->node = node;
+	d->lastMod = clock;
 	node->doc = d;
 	docs.push(d);
 	docById.put(d->id, d);
@@ -13,9 +15,9 @@ Doc* Engine::newDocRaw(FileNode* node) {
 
 Doc* Engine::newDoc(FileNode* node) {
 	Doc* d = newDocRaw(node);
-	CommitNode* c = dag.create(0, 0, clock);
-	c->refs = 1;
-	d->head = c;
+	CommitNode* rootCommit = dag.create(nullptr, nullptr, clock);
+	rootCommit->refs = 1;
+	d->head = rootCommit;
 	return d;
 }
 
@@ -24,112 +26,163 @@ void Engine::killDoc(Doc* d) {
 	docgraph.removeVertex(d->id);
 	if (d->head) dag.release(d->head);
 	docById.erase(d->id);
-	for (int i = 0; i < docs.size(); i++) if (docs[i] == d) { docs.removeAt(i); break; }
+	for (int i = 0; i < docs.size(); i++)
+		if (docs[i] == d) {
+			docs.removeAt(i); break; }
 	deallocate(d);
 }
 
-void Engine::As(DynamicArray<string>& t, const string& tail) {
-	if (t.size() < 3) { LF.usage("as <author> add|insert|edit|delete|embed ..."); return; }
-	const string& sub = t[2];
-	const string& author = t[1];
-	bool hasText = sub == "add" || sub == "insert" || sub == "edit";
-	int need = sub == "add" ? 3 : (sub == "insert" || sub == "edit" || sub == "delete" || sub == "embed") ? 4 : -1;
-	if (need < 0) { LF.usage("as <author> add|insert|edit|delete|embed ..."); return; }
-	string us = sub == "add" ? "as <author> add \"text\"" : sub == "insert" ? "as <author> insert <n> \"text\"" :
-		sub == "edit" ? "as <author> edit <n> \"text\"" : sub == "delete" ? "as <author> delete <n>" :
-		"as <author> embed <name>";
-	if (!hasText) { if (t.size() != need || !tail.empty()) { LF.usage(us); return; } }
-	else if (t.size() < need || (t.size() == need && tail.empty())) { LF.usage(us); return; }
+void Engine::as(DynamicArray<string>& args, const string& tail) {
+	if (args.size() < 3) { LF.usage("as <author> add|insert|edit|delete|embed ..."); return; }
+	const string& author = args[1];
+	const string& action = args[2];
+	bool needsText = (action == "add" || action == "insert" || action == "edit");
+	int expectedTokens = (action == "add") ? 3 :
+		(action == "insert" || action == "edit" || action == "delete" || action == "embed") ? 4 : -1;
+
+	if (expectedTokens < 0) { LF.usage("as <author> add|insert|edit|delete|embed ..."); return; }
+
+	string usageMsg = (action == "add") ? "as <author> add \"text\"" :
+		(action == "insert") ? "as <author> insert <n> \"text\"" :
+		(action == "edit") ? "as <author> edit <n> \"text\"" :
+		(action == "delete") ? "as <author> delete <n>" : "as <author> embed <name>";
+
+	if (!needsText) {
+		if (args.size() != expectedTokens || !tail.empty()) { LF.usage(usageMsg); return; }
+	}
+	else if (args.size() < expectedTokens || (args.size() == expectedTokens && tail.empty())) {
+		LF.usage(usageMsg);
+		return;
+	}
+
 	if (!validAuthor(author)) { LF.printerr("invalid author \"" + author + "\""); return; }
 	if (!activedoc) { LF.printerr("no document is open"); return; }
+
 	Doc* d = activedoc;
-	if (sub == "embed") { Embed(d, author, t[3]); return; }
-	int n = 0;
-	if (sub != "add" && !integerr(t[3], n)) { LF.usage(us); return; }
+	if (action == "embed") { embed(d, author, args[3]); return; }
+
+	int lineNum = 0;
+	if (action != "add" && !integerr(args[3], lineNum)) { LF.usage(usageMsg); return; }
+
 	string text;
-	if (hasText) {
-		if (t.size() > need) { LF.printerr("text must be inside double quotes"); return; }
+	if (needsText) {
+		if (args.size() > expectedTokens) { LF.printerr("text must be inside double quotes"); return; }
 		if (!confirmquote(tail, text)) return;
 	}
-	int lines = d->tree.size();
-	if (sub == "add" || sub == "insert") {
-		int pos = sub == "add" ? lines + 1 : n;
-		if (sub == "insert" && (n < 1 || n > lines + 1)) {
-			LF.printerr("cannot insert at line " + LF.stringifynum(n) + " (the document has " + LF.stringifynum(lines) + " lines; use 1 to " + LF.stringifynum(lines + 1) + ")");
+
+	int lineCount = d->tree.size();
+	if (action == "add" || action == "insert") {
+		int pos = (action == "add") ? lineCount + 1 : lineNum;
+		if (action == "insert" && (lineNum < 1 || lineNum > lineCount + 1)) {
+			LF.printerr("cannot insert at line " + LF.stringifynum(lineNum) + " (the document has " +
+				LF.stringifynum(lineCount) + " lines; use 1 to " + LF.stringifynum(lineCount + 1) + ")");
 			return;
 		}
-		if (lines >= 5000) { LF.printerr("limit of 5000 lines per document reached"); return; }
+		if (lineCount >= 5000) { LF.printerr("limit of 5000 lines per document reached"); return; }
 		doInsert(d, pos, text, author);
 		return;
 	}
-	if (n < 1 || n > lines) { LF.printerr("line " + LF.stringifynum(n) + " does not exist (the document has " + LF.stringifynum(lines) + " lines)"); return; }
-	AvlNode* x = d->tree.select(n);
-	if (sub == "edit") {
-		Operation o; o.type = OP_EDIT; o.id = x->id; o.oldText = x->text; o.newText = text; o.originalauthor = x->author; o.currentauthor = author;
-		x->text = text; x->author = author;
-		d->staged.push(o);
-		LF.print_wline("staged EditLine(" + LF.lid(o.id) + ")");
-		warnText(n, text);
+
+	if (lineNum < 1 || lineNum > lineCount) {
+		LF.printerr("line " + LF.stringifynum(lineNum) + " does not exist (the document has " + LF.stringifynum(lineCount) + " lines)");
+		return;
+	}
+
+	AvlNode* targetNode = d->tree.select(lineNum);
+	if (action == "edit") {
+		Operation op;
+		op.type = OP_EDIT;
+		op.id = targetNode->id;
+		op.oldText = targetNode->text;
+		op.newText = text;
+		op.originalauthor = targetNode->author;
+		op.currentauthor = author;
+
+		targetNode->text = text;
+		targetNode->author = author;
+		d->staged.push(op);
+		LF.print_wline("staged EditLine(" + LF.lid(op.id) + ")");
+		warnText(lineNum, text);
 	}
 	else {
-		Operation o; o.type = OP_DEL; o.id = x->id; o.anchor = n > 1 ? d->tree.select(n - 1)->id : 0;
-		o.oldText = x->text; o.originalauthor = x->author; o.currentauthor = author;
-		d->tree.erase(x);
-		d->staged.push(o);
-		LF.print_wline("staged DeleteLine(" + LF.lid(o.id) + ")");
+		Operation op;
+		op.type = OP_DEL;
+		op.id = targetNode->id;
+		op.anchor = lineNum > 1 ? d->tree.select(lineNum - 1)->id : 0;
+		op.oldText = targetNode->text;
+		op.originalauthor = targetNode->author;
+		op.currentauthor = author;
+
+		d->tree.erase(targetNode);
+		d->staged.push(op);
+		LF.print_wline("staged DeleteLine(" + LF.lid(op.id) + ")");
 	}
 }
 
-void Engine::doInsert(Doc* d, int pos, const string& text, const string& currentauthor) {
-	AvlNode* anchor = pos > 1 ? d->tree.select(pos - 1) : 0;
-	unsigned long long id = ++nextLine;
-	Operation o; o.type = OP_INS; o.id = id; o.anchor = anchor ? anchor->id : 0; o.newText = text; o.currentauthor = currentauthor;
-	AvlNode* nn = d->tree.insertAfter(anchor, id, text, currentauthor);
-	d->staged.push(o);
-	LF.print_wline("staged InsertLine(" + LF.lid(id) + ")");
-	warnText(d->tree.rank(nn), text);
+void Engine::doInsert(Doc* d, int pos, const string& text, const string& author) {
+	AvlNode* anchor = pos > 1 ? d->tree.select(pos - 1) : nullptr;
+	unsigned long long lineId = ++nextLine;
+
+	Operation op;
+	op.type = OP_INS;
+	op.id = lineId;
+	op.anchor = anchor ? anchor->id : 0;
+	op.newText = text;
+	op.currentauthor = author;
+
+	AvlNode* inserted = d->tree.insertAfter(anchor, lineId, text, author);
+	d->staged.push(op);
+	LF.print_wline("staged InsertLine(" + LF.lid(lineId) + ")");
+	warnText(d->tree.rank(inserted), text);
 }
 
-void Engine::Embed(Doc* d, const string& currentauthor, const string& name) {
-	if (!validRef(name)) { LF.printerr("invalid name \"" + name + "\""); return; }
+void Engine::embed(Doc* d, const string& author, const string& name) {
+	if (!validDir(name)) { LF.printerr("invalid name \"" + name + "\""); return; }
 	string text = "{{embed:" + name + "}}";
 	if (text.size() > 200) { LF.printerr("line text is longer than 200 characters"); return; }
 	if (d->tree.size() >= 5000) { LF.printerr("limit of 5000 lines per document reached"); return; }
-	Doc* tg = docAt(absRef(d, name));
-	string cyc;
-	if (tg && wouldCycle(d, tg, cyc)) {
+
+	Doc* targetDoc = getdoc(absRef(d, name));
+	string cyclePath;
+	if (targetDoc && wouldCycle(d, targetDoc, cyclePath)) {
 		LF.printerr("embed rejected, it would create a cycle");
-		LF.print_wline("  " + cyc);
+		LF.print_wline("  " + cyclePath);
 		return;
 	}
-	doInsert(d, d->tree.size() + 1, text, currentauthor);
+	doInsert(d, d->tree.size() + 1, text, author);
 }
 
 int Engine::blockedCount(Doc* d) {
-	int c = 0;
-	DynamicArray<string> tk;
+	int flaggedLines = 0;
+	DynamicArray<string> tokens;
 	for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x)) {
-		cleanstring(x->text, tk);
-		for (int i = 0; i < tk.size(); i++) if (blocked.find(tk[i])) { c++; break; }
+		cleanstring(x->text, tokens);
+		for (int i = 0; i < tokens.size(); i++)
+			if (blocked.find(tokens[i])) {
+				flaggedLines++; break; }
 	}
-	return c;
+	return flaggedLines;
 }
 
-void Engine::showDoc(Doc* d, int indent, bool top) {
-	int n = 1;
-	for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x), n++) {
-		string pre(indent * 4, ' ');
-		if (top) LF.print_wline(pre + LF.stringifynum(n) + " [" + x->author + "] " + x->text);
-		else LF.print_wline(pre + "[" + x->author + "] " + x->text);
-		DynamicArray<string> refs;
-		scanRefs(x->text, 1, refs);
-		for (int i = 0; i < refs.size(); i++) {
-			Doc* t = docAt(absRef(d, refs[i]));
-			if (!t || indent >= 8) continue;
-			if (t->expanding) { LF.print_wline(string((indent + 1) * 4, ' ') + "[embed cycle skipped]"); continue; }
-			t->expanding = true;
-			showDoc(t, indent + 1, false);
-			t->expanding = false;
+void Engine::showDoc(Doc* d, int indent, bool isTopLevel) {
+	int lineNum = 1;
+	for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x), lineNum++) {
+		string pad(indent * 4, ' ');
+		if (isTopLevel) LF.print_wline(pad + LF.stringifynum(lineNum) + " [" + x->author + "] " + x->text);
+		else LF.print_wline(pad + "[" + x->author + "] " + x->text);
+
+		DynamicArray<string> embeds;
+		scandirectory(x->text, 1, embeds);
+		for (int i = 0; i < embeds.size(); i++) {
+			Doc* childDoc = getdoc(absRef(d, embeds[i]));
+			if (!childDoc || indent >= 8) continue;
+			if (childDoc->expanding) {
+				LF.print_wline(string((indent + 1) * 4, ' ') + "[embed cycle skipped]");
+				continue;
+			}
+			childDoc->expanding = true;
+			showDoc(childDoc, indent + 1, false);
+			childDoc->expanding = false;
 		}
 	}
 }
@@ -140,42 +193,49 @@ void Engine::Show() {
 	d->expanding = true;
 	showDoc(d, 0, true);
 	d->expanding = false;
+
 	GraphNode* gn = docgraph.get(d->id);
-	int outCnt = gn ? gn->out[0].size() : 0;
-	int inCnt = gn ? gn->in[0].size() : 0;
-	LF.print_wline(d->node->name + " | head " + LF.cid(d->head->num) + " | " + LF.stringifynum(d->tree.size()) + " lines | staged " + LF.stringifynum(d->staged.size()) +
-		" | links out " + LF.stringifynum(outCnt) + " | backlinks " + LF.stringifynum(inCnt) + " | blocked " + LF.stringifynum(blockedCount(d)));
+	int outLinks = gn ? gn->out[0].size() : 0;
+	int backLinks = gn ? gn->in[0].size() : 0;
+	LF.print_wline(d->node->name + " | head " + LF.cid(d->head->num) + " | " + LF.stringifynum(d->tree.size()) +
+		" lines | staged " + LF.stringifynum(d->staged.size()) + " | links out " + LF.stringifynum(outLinks) +
+		" | backlinks " + LF.stringifynum(backLinks) + " | blocked " + LF.stringifynum(blockedCount(d)));
 }
 
 void Engine::Authors() {
 	if (!activedoc) { LF.printerr("no document is open"); return; }
-	DynamicArray<string> names; DynamicArray<int> cnt;
+	DynamicArray<string> authors;
+	DynamicArray<int> counts;
 	for (AvlNode* x = activedoc->tree.first(); x; x = AVLTree::next(x)) {
-		int k = -1;
-		for (int i = 0; i < names.size(); i++) if (names[i] == x->author) k = i;
-		if (k < 0) { names.push(x->author); cnt.push(1); }
-		else cnt[k]++;
+		int idx = -1;
+		for (int i = 0; i < authors.size(); i++) if (authors[i] == x->author) idx = i;
+		if (idx < 0) { authors.push(x->author); counts.push(1); }
+		else counts[idx]++;
 	}
-	for (int i = 0; i < names.size(); i++) LF.print_wline(names[i] + " " + LF.plural(cnt[i], "line"));
+	for (int i = 0; i < authors.size(); i++) {
+		LF.print_wline(authors[i] + " " + LF.plural(counts[i], "line"));
+	}
 }
 
-void Engine::Tac(const string& a) {
-	Doc* d = resolveDoc(a);
+void Engine::Tac(const string& path) {
+	Doc* d = getdocfromrelative(path);
 	if (!d) return;
-	Stack<AvlNode*> st;                          		for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x)) st.push(x);
-	while (!st.empty()) {
-		AvlNode* x = st.pop();
+	Stack<AvlNode*> revLines;
+	for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x)) revLines.push(x);
+	while (!revLines.empty()) {
+		AvlNode* x = revLines.pop();
 		LF.print_wline(LF.stringifynum(d->tree.rank(x)) + " [" + x->author + "] " + x->text);
 	}
 }
 
-void Engine::bloomOps(Bloom* b, CircularQueue<Operation>& ops) {
-	DynamicArray<string> tk;
+void Engine::bloomOps(Bloom* filter, CircularQueue<Operation>& ops) {
+	DynamicArray<string> tokens;
 	for (int i = 0; i < ops.size(); i++) {
-		Operation& o = ops.get(i);
-		if (o.type == OP_DEL) continue;
-		cleanstring(o.newText, tk);
-		for (int j = 0; j < tk.size(); j++) b->add(tk[j]);
+		Operation& op = ops.get(i);
+		if (op.type == OP_DEL) continue;
+		cleanstring(op.newText, tokens);
+		for (int j = 0; j < tokens.size(); j++)
+			filter->add(tokens[j]);
 	}
 }
 
@@ -183,29 +243,33 @@ void Engine::Save() {
 	if (!activedoc) { LF.printerr("no document is open"); return; }
 	Doc* d = activedoc;
 	if (d->staged.size() == 0) { LF.print_wline("nothing to save"); return; }
-	string cyc;
-	if (!applyGraphOps(d, d->staged, cyc)) {
+
+	string cyclePath;
+	if (!applyGraphOps(d, d->staged, cyclePath)) {
 		LF.printerr("save rejected, it would create an embed cycle");
-		LF.print_wline("  " + cyc);
+		LF.print_wline("  " + cyclePath);
 		return;
 	}
+
 	indexOps(d, d->staged);
-	CommitNode* c = dag.create(d->head, 0,clock);
-	int nops = d->staged.size();
-	c->ops.takeFrom(d->staged);
-	bloomOps(c->bloom, c->ops);
-	setHead(d, c);
+	CommitNode* commit = dag.create(d->head, nullptr, clock);
+	int opCount = d->staged.size();
+	commit->ops.takeFrom(d->staged);
+	bloomOps(commit->bloom, commit->ops);
+	setHead(d, commit);
 	d->lastMod = clock;
-	LF.print_wline("saved " + LF.cid(c->num) + " (" + LF.plural(nops, "op") + ")");
+	LF.print_wline("saved " + LF.cid(commit->num) + " (" + LF.plural(opCount, "op") + ")");
 }
 
 void Engine::Discard() {
 	if (!activedoc) { LF.printerr("no document is open"); return; }
 	Doc* d = activedoc;
-	int n = d->staged.size();
-	if (n == 0) { LF.print_wline("nothing to discard"); return; }
-	/// err check
-	for (int i = n - 1; i >= 0; i--) dag.applyOpInverse(d->tree, d->staged.get(i));
+	int count = d->staged.size();
+	if (count == 0) { LF.print_wline("nothing to discard"); return; }
+
+	for (int i = count - 1; i >= 0; i--)
+		dag.applyOpInverse(d->tree, d->staged.get(i));
+
 	d->staged.clear();
-	LF.print_wline("discarded " + LF.plural(n, "staged op"));
+	LF.print_wline("discarded " + LF.plural(count, "staged op"));
 }

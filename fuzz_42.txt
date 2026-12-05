@@ -24,3 +24,28 @@ as bob add "eggs honey pan"
 backlinks
 as carol add "salt cake"
 as bob edit 2 "honey"
+open d6.txt
+open d2.txt
+save
+cd ..
+as carol delete 1
+new d5.txt
+save
+as bob embed d3.txt
+open d1.txt
+merge d1.txt into d1.txt
+as bob edit 1 "flour"
+save
+as bob add "spam flour spam"
+mkdir f1
+bin
+as bob add "sugar"
+as carol add "salt syrup pan oven"
+discard
+open d5.txt
+mkdir f2
+search ca*
+new d3.txt
+as carol add "syrup honey salt"
+as alice insert 1 "salt eggs"
+merge d2.txt into d3.txt

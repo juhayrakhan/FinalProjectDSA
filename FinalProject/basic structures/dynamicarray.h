@@ -40,7 +40,7 @@ public:
 		count--;
 	}
 	void insertAt(int i, X v) {
-		push(v); // making space for it
+		push(v);
 		for (int j = count - 1; j > i; j--)
 			arr[j] = arr[j - 1];
 		arr[i] = v;

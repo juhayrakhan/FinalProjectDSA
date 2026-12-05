@@ -7,13 +7,15 @@ using namespace std;
 
 const int BP_FUZZ_ORDER = 3;
 void Fuzz(const string& ss, const string& cs);
-struct FuzzIn;
+struct FuzzInput;
+
+const int docmax = 50;
 
 class Engine {
 	FileTree files;
 	bool quiet;
 	int clock; unsigned long long nextLine; unsigned int nextFile;
-	int binCtr, visitCtr;
+	int binfilecount, visitCtr;
 	FileNode* currdir; Doc* activedoc;
 	HashMap<unsigned long long, Doc*, HId> docById;
 	CommitDAG dag;
@@ -30,7 +32,7 @@ class Engine {
 public:
 	Input* input;
 	Engine(int order = 4, bool q = false) : quiet(q), index(order),
-		clock(0), nextLine(0), nextFile(0), binCtr(0), visitCtr(0),
+		clock(0), nextLine(0), nextFile(0), binfilecount(0), visitCtr(0),
 		currdir(files.getRoot()), activedoc(nullptr),
 		bl(1024, 3), avoided(0), script(false), checkOn(false), halted(false), exiting(false),
 		checkCount(0), LF(quiet), input(nullptr) {
@@ -61,33 +63,27 @@ private:
 
 
 	/// explorer.cpp start
-	Doc* docAt(const string& abs);
-	Doc* resolveDoc(const string& a);
-	FileNode* refFolder();
-	string dispName(Doc* d);
-	string dispPath(const string& abs);
-	void Cd(const string& a);
-	bool docLimit();
-	bool nameOk(const string& name, FileNode* par);
-	void Mkdir(const string& name);
+	Doc* getdoc(const string& abs);
+	Doc* getdocfromrelative(const string& a);
+	FileNode* activedirectory();
+	string display(Doc* d);
+	string display(const string& abs);
+	void cd(const string& a);
+	bool doclimitreached();
+	bool validfilename(const string& name, FileNode* par);
+	void mkdir(const string& name);
 	void New(const string& name);
-	void Open(const string& a);
-	static string extOf(const string& n);
-	long docBytes(Doc* d);
-	long keystringifynum(FileNode* f, int key);
-	int keyCmp(FileNode* a, FileNode* b, int key);
-	void Ls(DynamicArray<string>& t);
-	string fileLine(FileNode* f);
-	void Star(const string& a, bool on);
-	void Props(const string& a);
+	void open(const string& a);
+	void ls(DynamicArray<string>& t);
+	void star(const string& a, bool on);
+	void details(const string& a);
 	Doc* firstStaged(FileNode* n);
-	int countDocs(FileNode* n);
-	void binSubtree(FileNode* n);
-	void Rm(const string& a);
-	void Bin();
-	static string restoredName(const string& nm);
-	void collectDocs(FileNode* n, DynamicArray<Doc*>& out);
-	void Restore(const string& a);
+	int doccount(FileNode* n);
+	void deletesubtree(FileNode* n);
+	void rm(const string& a);
+	void movetobin();
+	void DFSstoredocs(FileNode* n, DynamicArray<Doc*>& out);
+	void restore(const string& a);
 	void killSubtree(FileNode* n, int& cnt);
 	void EmptyBin();
 	/// explorer.cpp end
@@ -96,9 +92,9 @@ private:
 	Doc* newDocRaw(FileNode* node);
 	Doc* newDoc(FileNode* node);
 	void killDoc(Doc* d);
-	void As(DynamicArray<string>& t, const string& tail);
+	void as(DynamicArray<string>& t, const string& tail);
 	void doInsert(Doc* d, int pos, const string& text, const string& currentauthor);
-	void Embed(Doc* d, const string& currentauthor, const string& name);
+	void embed(Doc* d, const string& currentauthor, const string& name);
 	int blockedCount(Doc* d);
 	void showDoc(Doc* d, int indent, bool top);
 	void Show();
@@ -120,9 +116,9 @@ private:
 	/// history.cpp end
 
 	/// search.cpp start
-	static bool validRef(const string& t);
+	bool buildDocShingles(Doc* d, Sh& out);
+	void freeShingleList(DynamicArray<Sh>& shList);
 	string absRef(Doc* d, const string& t);
-	static void scanRefs(const string& text, int kind, DynamicArray<string>& out);
 	bool wouldCycle(Doc* u, Doc* v, string& cyc);
 	bool addRef(Doc* s, int k, const string& path, int d, string* cyc, int mode, int* where = 0);
 	static void addDelta(DynamicArray<Delta>& a, int k, const string& path, int d);
@@ -138,11 +134,8 @@ private:
 	void Related(const string& a);
 	void Broken();
 	void Orphans();
-	struct Sh { Doc* d; int n; Bloom* bf; HashMap<string, char, HStr>* set; DynamicArray<string>* list; };
 	void Similar(DynamicArray<string>& t);
 	void pairCounts(Sh& A, Sh& B, long& ab, long& ba, long& eab, long& eba);
-	static void pickPair(long x1, long d1, long x2, long d2, long& n, long& d);
-	static double pickFrac(long x1, long d1, long x2, long d2);
 	bool blockedWordOk(const string& w);
 	bool isBlockedTok(const string& tok);
 	void warnText(int n, const string& text);
@@ -153,6 +146,11 @@ private:
 	/// search.cpp end
 
 	/// tools.cpp start
+	bool checkTreesAndDag();
+	bool checkInvertedIndex(DynamicArray<AVLTree*>& savedTrees);
+	bool checkBloomFilters(DynamicArray<AVLTree*>& savedTrees);
+	bool checkGraphs(DynamicArray<AVLTree*>& savedTrees);
+	bool checkBlocklist();
 	void finishCheck();
 	void Check(const string& a);
 	bool fail(const string& name, const string& detail);
@@ -165,50 +163,61 @@ static int rnd(unsigned int& st, int n) {
 	st = (unsigned int)(((unsigned long long)st * 1103515245ULL + 12345ULL) % 2147483648ULL);
 	return ((st >> 8) % (unsigned int)n);
 }
+static string fuzzDocName(unsigned int& st) {
+	return "d" + to_string(1 + rnd(st, 6)) + ".txt";
+}
+
+static string fuzzText(unsigned int& st) {
+	static const char* W[] = { "eggs", "flour", "milk", "honey", "maple", "syrup", "pan", "salt", "sugar", "cake", "spam", "oven" };
+	string s;
+	int nw = 1 + rnd(st, 5);
+	for (int i = 0; i < nw; i++) {
+		if (i) s += " ";
+		s += W[rnd(st, 12)];
+	}
+	int x = rnd(st, 14);
+	if (x == 0) s += " [[" + fuzzDocName(st) + "]]";
+	if (x == 1) s += " {{embed:" + fuzzDocName(st) + "}}";
+	return "\"" + s + "\"";
+}
+
 static string genLine(Engine& e, unsigned int& st) {
-	bool temp=false; LogFuncs LF(temp);
+	bool temp = false; LogFuncs LF(temp);
 	static const char* W[] = { "eggs", "flour", "milk", "honey", "maple", "syrup", "pan", "salt", "sugar", "cake", "spam", "oven" };
 	static const char* A[] = { "alice", "bob", "carol" };
-	auto docn = [&]() { return "d" + LF.stringifynum(1 + rnd(st, 6)) + ".txt"; };
-	auto text = [&]() {
-		string s; int nw = 1 + rnd(st, 5);
-		for (int i = 0; i < nw; i++) { if (i) s += " "; s += W[rnd(st, 12)]; }
-		int x = rnd(st, 14);
-		if (x == 0) s += " [[" + docn() + "]]";
-		if (x == 1) s += " {{embed:" + docn() + "}}";
-		return "\"" + s + "\"";
-		};
+
 	int r = rnd(st, 100);
 	bool needDoc = (r >= 23 && r < 80) || r == 94 || r == 97 || r == 98 || r == 99;
-	if (needDoc && !e.currentDoc()) return "open " + docn();
+	if (needDoc && !e.currentDoc()) return "open " + fuzzDocName(st);
 	string au = A[rnd(st, 3)];
 	int sz = e.currentDoc() ? e.currentDoc()->tree.size() : 0;
 	if (r < 4) return "mkdir f" + LF.stringifynum(1 + rnd(st, 2));
 	if (r < 8) { int x = rnd(st, 3); return x == 0 ? string("cd ..") : x == 1 ? string("cd /") : "cd f" + LF.stringifynum(1 + rnd(st, 2)); }
-	if (r < 16) return "new " + docn();
-	if (r < 23) return "open " + docn();
-	if (r < 49) return "as " + au + " add " + text();
-	if (r < 56) return "as " + au + " insert " + LF.stringifynum(1 + rnd(st, sz + 1)) + " " + text();
-	if (r < 63) return sz ? "as " + au + " edit " + LF.stringifynum(1 + rnd(st, sz)) + " " + text() : "as " + au + " add " + text();
-	if (r < 69) return sz ? "as " + au + " delete " + LF.stringifynum(1 + rnd(st, sz)) : "as " + au + " add " + text();
+	if (r < 16) return "new " + fuzzDocName(st);
+	if (r < 23) return "open " + fuzzDocName(st);
+	if (r < 49) return "as " + au + " add " + fuzzText(st);
+	if (r < 56) return "as " + au + " insert " + LF.stringifynum(1 + rnd(st, sz + 1)) + " " + fuzzText(st);
+	if (r < 63) return sz ? "as " + au + " edit " + LF.stringifynum(1 + rnd(st, sz)) + " " + fuzzText(st) : "as " + au + " add " + fuzzText(st);
+	if (r < 69) return sz ? "as " + au + " delete " + LF.stringifynum(1 + rnd(st, sz)) : "as " + au + " add " + fuzzText(st);
 	if (r < 77) return "save";
 	if (r < 80) return "discard";
-	if (r < 84) return "fork " + docn() + " " + docn();
-	if (r < 89) return "merge " + docn() + " into " + docn();
-	if (r == 89) return (rnd(st, 2) ? "star " : "unstar ") + docn();
-	if (r == 90) return rnd(st, 4) ? "rm " + docn() : "rm f" + LF.stringifynum(1 + rnd(st, 2));
+	if (r < 84) return "fork " + fuzzDocName(st) + " " + fuzzDocName(st);
+	if (r < 89) return "merge " + fuzzDocName(st) + " into " + fuzzDocName(st);
+	if (r == 89) return (rnd(st, 2) ? "star " : "unstar ") + fuzzDocName(st);
+	if (r == 90) return rnd(st, 4) ? "rm " + fuzzDocName(st) : "rm f" + LF.stringifynum(1 + rnd(st, 2));
 	if (r == 91) return "restore " + LF.stringifynum(1 + rnd(st, 4));
 	if (r == 92) return rnd(st, 3) == 0 ? string("emptybin") : string("bin");
 	if (r == 93) return (rnd(st, 2) ? "block " : "unblock ") + string("spam");
-	if (r == 94) return "as " + au + " embed " + docn();
+	if (r == 94) return "as " + au + " embed " + fuzzDocName(st);
 	if (r == 95) { string w = W[rnd(st, 12)]; return rnd(st, 2) ? "search " + w : "search " + w.substr(0, 2) + "*"; }
 	if (r == 96) return "similar 3 30";
 	if (r == 97) return rnd(st, 2) ? string("backlinks") : string("related 2");
 	if (r == 98) { int x = rnd(st, 4); return x == 0 ? string("broken") : x == 1 ? string("orphans") : x == 2 ? string("log") : string("view c1"); }
 	int x = rnd(st, 4);
-	return x == 0 ? string("show") : x == 1 ? string("authors") : x == 2 ? string("ls") : string("props " + docn());
+	return x == 0 ? string("show") : x == 1 ? string("authors") : x == 2 ? string("ls") : string("props " + fuzzDocName(st));
 }
-struct FuzzIn : Input {   
+
+struct FuzzInput: public Input {   
 	unsigned int* st; ofstream* f;
 	bool line(string& o) {
 		o = (rnd(*st, 2) == 0) ? "keep" : "take";
@@ -227,7 +236,7 @@ inline void Fuzz(const string& ss, const string& cs) {
 	if (!f) { LF.printerr("cannot write " + fname); return; }
 	unsigned int st = (unsigned int)seed;
 	Engine fe(BP_FUZZ_ORDER, true);
-	FuzzIn fi; fi.st = &st; fi.f = &f;
+	FuzzInput fi; fi.st = &st; fi.f = &f;
 	fe.input = &fi;
 	f << "check on\n";
 	fe.execute("check on");

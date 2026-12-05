@@ -7,7 +7,7 @@ using namespace std;
 
 struct Doc;
 
-struct FileNode {                // N-ary directory tree node
+struct FileNode {
 	string name, path;
 	bool file, starred;
 	FileNode* parent;
@@ -18,7 +18,7 @@ struct FileNode {                // N-ary directory tree node
 
 class FileTree {
 	FileNode* root;
-	HashMap<string, FileNode*, HStr> paths;     // absolute path -> live node (O(1) expected)
+	HashMap<string, FileNode*, HStr> paths;
 
 public:
 

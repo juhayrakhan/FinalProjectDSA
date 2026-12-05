@@ -9,7 +9,7 @@ using namespace std;
 
 struct Doc {
 	unsigned int id; FileNode* node;
-	AVLTree tree;            // working text
+	AVLTree tree;
 	CircularQueue<Operation> staged;
 	CommitNode* head;
 	int lastMod;
@@ -21,7 +21,6 @@ struct Doc {
 struct BinItem { int num; FileNode* node; string origParent; string origName; };
 struct Delta { int k; string path; int d; };
 
-// kind 1 = edited, 2 = deleted on the target
 struct Touch { int kind; unsigned long long prev; };
 
 class Input {
@@ -54,3 +53,5 @@ public:
 	bool isScript() { return true; }
 
 };
+
+struct Sh { Doc* d; int n; Bloom* bf; HashMap<string, char, HStr>* set; DynamicArray<string>* list; };
