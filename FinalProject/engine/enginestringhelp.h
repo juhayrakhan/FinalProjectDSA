@@ -3,6 +3,8 @@
 #include <string>
 using namespace std;
 
+/// COMPLETE
+
 inline void cleanstring(const string& s, DynamicArray<string>& ret) {
 	ret.clear();
 	int count = s.size();
@@ -81,5 +83,21 @@ inline bool confirmquote(const string& tail, string& out) {
 		return false;
 	}
 	out = r;
+	return true;
+}
+
+inline bool validName(const string& s) {
+	if (s.empty() || s.size() > 32) return false;
+	for (int i = 0; i < s.size(); i++) {
+		char c = s[i];
+		if (!(isCharacter(c) || c == '.' || c == '_' || c == '-')) return false;
+	}
+	return true;
+}
+
+inline bool validAuthor(const string& s) {
+	if (s.empty() || s.size() > 16) return false;
+	for (int i = 0; i < s.size(); i++)
+		if (!isCharacter(s[i])) return false;
 	return true;
 }

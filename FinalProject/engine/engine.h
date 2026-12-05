@@ -1,6 +1,6 @@
 #pragma once
 #include "enginedata.h"
-#include "tokenisehelp.h"
+#include "enginestringhelp.h"
 #include "../basic structures/bplus.h"
 #include "../basic structures/graph.h"
 using namespace std;
@@ -61,8 +61,6 @@ private:
 
 
 	/// explorer.cpp start
-	static bool validName(const string& s);
-	bool validAuthor(const string& s);
 	Doc* docAt(const string& abs);
 	Doc* resolveDoc(const string& a);
 	FileNode* refFolder();

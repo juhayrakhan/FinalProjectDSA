@@ -63,7 +63,7 @@ public:
 		c->num = nextCommit;
 		c->p1 = p1;
 		c->p2 = p2;
-		c->tick = tick;
+		c->clock = tick;
 		c->depth = 0;
 		if (p1 != nullptr) {
 			int deeper = p1->depth;

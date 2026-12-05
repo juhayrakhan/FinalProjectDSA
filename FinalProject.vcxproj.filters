@@ -28,7 +28,7 @@
     <ClInclude Include="FinalProject\engine\enginedata.h">
       <Filter>engine</Filter>
     </ClInclude>
-    <ClInclude Include="FinalProject\engine\tokenisehelp.h">
+    <ClInclude Include="FinalProject\engine\enginestringhelp.h">
       <Filter>engine</Filter>
     </ClInclude>
     <ClInclude Include="FinalProject\engine\tracker.h">

@@ -32,7 +32,7 @@
     <ClInclude Include="FinalProject\basic structures\stack.h" />
     <ClInclude Include="FinalProject\engine\engine.h" />
     <ClInclude Include="FinalProject\engine\enginedata.h" />
-    <ClInclude Include="FinalProject\engine\tokenisehelp.h" />
+    <ClInclude Include="FinalProject\engine\enginestringhelp.h" />
     <ClInclude Include="FinalProject\engine\tracker.h" />
     <ClInclude Include="FinalProject\engine\utilityfuncs.h" />
   </ItemGroup>

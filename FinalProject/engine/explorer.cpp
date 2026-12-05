@@ -2,20 +2,6 @@
 #include "../basic structures/mergesort.h"
 using namespace std;
 
-bool Engine::validName(const string& s) {
-	if (s.empty() || s.size() > 32) return false;
-	for (int i = 0; i < s.size(); i++) {
-		char c = s[i];
-		if (!(isCharacter(c) || c == '.' || c == '_' || c == '-')) return false;
-	}
-	return true;
-}
-
-bool Engine::validAuthor(const string& s) {
-	if (s.empty() || s.size() > 16) return false;
-	for (int i = 0; i < s.size(); i++) if (!isCharacter(s[i])) return false;
-	return true;
-}
 
 Doc* Engine::docAt(const string& abs) {
 	FileNode* n = files.getByAbsPath(abs);
@@ -31,10 +17,12 @@ Doc* Engine::resolveDoc(const string& a) {
 
 FileNode* Engine::refFolder() { return activedoc ? activedoc->node->parent : currdir; }
 
-string Engine::dispName(Doc* d) {                         	return d->node->parent == refFolder() ? d->node->name : d->node->path;
+string Engine::dispName(Doc* d) {
+	return d->node->parent == refFolder() ? d->node->name : d->node->path;
 }
 
-string Engine::dispPath(const string& abs) {                 	int k = abs.rfind('/');
+string Engine::dispPath(const string& abs) {
+	int k = abs.rfind('/');
 	string folder = k <= 0 ? string("/") : abs.substr(0, k);
 	return folder == refFolder()->path ? abs.substr(k + 1) : abs;
 }
