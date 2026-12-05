@@ -18,7 +18,6 @@ int main(int argc, char** argv) {
 	if (live) cout << "LEAK: " << live << " live allocations\n";
 
 	cout << "\n\n"; track::made = 0; track::freed = 0;
-	Fuzz("42.txt");
 }
 
 /// Done:

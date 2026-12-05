@@ -3,21 +3,15 @@
 #include "tokenisehelp.h"
 using namespace std;
 
-/// DONE TIL HERE
-
 void Fuzz(const string& ss, const string& cs);
 struct FuzzIn;
 
 class Engine {
-	void freeFN(FileNode* n) {
-		for (int i = 0; i < n->child.size(); i++) freeFN(n->child[i]);
-			deallocate(n);
-	}
+	FileTree files;
 	bool quiet;
 	int tick; unsigned long long nextLine; unsigned int nextFile;
 	int binCtr, visitCtr;
-	FileNode* root; FileNode* cwd; Doc* cur;
-	HashMap<string, FileNode*, HStr> paths;
+	FileNode* cwd; Doc* cur;
 	HashMap<unsigned long long, Doc*, HId> docById;
 	CommitDAG dag;
 	DynamicArray<Doc*> docs;
@@ -32,20 +26,21 @@ class Engine {
 	Graph docgraph;
 public:
 	Input* input;
-	Engine(int order=BP_ORDER, bool q=false) : quiet(q), index(order),  // given stuff
-		tick(0), nextLine(0), nextFile(0), binCtr(0), visitCtr(0), // initial 
-		cur(nullptr), 
-		bl(1024, 3), avoided(0), input(nullptr), script(false),
-		checkOn(false), halted(false), exiting(false), checkCount(0), LF(quiet),
-		root(allocate<FileNode>()), cwd(root) { // directory to start off
-		root->path = "/";
-		paths.put("/", root);
+	Engine(int order = BP_ORDER, bool q = false) : quiet(q), index(order),
+		tick(0), nextLine(0), nextFile(0), binCtr(0), visitCtr(0),
+		cwd(files.getRoot()), cur(nullptr),
+		bl(1024, 3), avoided(0), script(false), checkOn(false), halted(false), exiting(false),
+		checkCount(0), LF(quiet), input(nullptr) {
 	}
+
 	~Engine() {
 		for (int i = 0; i < docs.size(); i++) deallocate(docs[i]);
-		for (int i = 0; i < bin.size(); i++) { freeFN(bin[i]->node); deallocate(bin[i]); }
-		freeFN(root);
+		for (int i = 0; i < bin.size(); i++) {
+			files.freeSubtree(bin[i]->node);
+			deallocate(bin[i]);
+		}
 	}
+
 	bool isHalted() { return halted; }
 	bool isOn() { return checkOn; }
 	int getCheckCount() { return checkCount; }
@@ -68,12 +63,6 @@ private:
 	/// explorer.cpp start
 	static bool validName(const string& s);
 	bool validAuthor(const string& s);
-	static string joinPath(FileNode* par, const string& name);
-	static FileNode* findKid(FileNode* par, const string& name);
-	FileNode* mkNode(FileNode* par, const string& name, bool file);
-	static bool pushSegs(const string& s, DynamicArray<string>& seg, bool dots);
-	bool norm(const string& p, string& out);
-	FileNode* lookup(const string& p);
 	Doc* docAt(const string& abs);
 	Doc* resolveDoc(const string& a);
 	FileNode* refFolder();
@@ -93,14 +82,12 @@ private:
 	string fileLine(FileNode* f);
 	void Star(const string& a, bool on);
 	void Props(const string& a);
-	static bool isAncestorOrSame(FileNode* anc, FileNode* n);
 	Doc* firstStaged(FileNode* n);
 	int countDocs(FileNode* n);
 	void binSubtree(FileNode* n);
 	void Rm(const string& a);
 	void Bin();
 	static string restoredName(const string& nm);
-	void relink(FileNode* n);
 	void collectDocs(FileNode* n, DynamicArray<Doc*>& out);
 	void Restore(const string& a);
 	void killSubtree(FileNode* n, int& cnt);

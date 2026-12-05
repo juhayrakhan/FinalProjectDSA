@@ -49,6 +49,9 @@
     <ClInclude Include="FinalProject\basic structures\commitgraph.h">
       <Filter>basicstructures</Filter>
     </ClInclude>
+    <ClInclude Include="FinalProject\basic structures\N_arytree.h">
+      <Filter>basicstructures</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FinalProject\main.cpp" />

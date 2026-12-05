@@ -47,7 +47,7 @@ void Engine::Fork(const string& src, const string& nn) {
 	FileNode* par = s->node->parent;
 	if (!nameOk(nn, par)) return;
 	if (docLimit()) return;
-	FileNode* node = mkNode(par, nn, true);
+	FileNode* node = files.createNode(par, nn, true);
 	Doc* d = newDocRaw(node);
 	d->tree.copyFrom(s->tree);
 	d->head = s->head; dag.retain(s->head);

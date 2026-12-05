@@ -16,57 +16,13 @@ bool Engine::validAuthor(const string& s) {
 	return true;
 }
 
-string Engine::joinPath(FileNode* par, const string& name) { return par->path == "/" ? "/" + name : par->path + "/" + name; }
-
-FileNode* Engine::findKid(FileNode* par, const string& name) {
-	for (int i = 0; i < par->child.size(); i++) if (par->child[i]->name == name) return par->child[i];
-	return 0;
-}
-
-FileNode* Engine::mkNode(FileNode* par, const string& name, bool file) {
-	FileNode* n = allocate<FileNode>();
-	n->name = name; n->file = file; n->parent = par; n->path = joinPath(par, name);
-	par->child.push(n);
-	paths.put(n->path, n);
-	return n;
-}
-
-bool Engine::pushSegs(const string& s, DynamicArray<string>& seg, bool dots) {
-	int i = 0;
-	while (i <= s.size()) {
-		int j = s.find('/', i);
-		if (j < 0) j = s.size();
-		string piece = s.substr(i, j - i);
-		i = j + 1;
-		if (piece.empty() || piece == ".") continue;
-		if (piece == ".." && dots) { if (seg.empty()) return false; seg.pop(); continue; }
-		seg.push(piece);
-	}
-	return true;
-}
-
-bool Engine::norm(const string& p, string& out) {            	DynamicArray<string> seg;
-	bool abs = !p.empty() && p[0] == '/';
-	if (!abs) pushSegs(cwd->path, seg, false);
-	if (!pushSegs(p, seg, true)) return false;
-	out = "";
-	for (int i = 0; i < seg.size(); i++) out += "/" + seg[i];
-	if (out.empty()) out = "/";
-	return true;
-}
-
-FileNode* Engine::lookup(const string& p) {                  	string a;
-	if (!norm(p, a)) return 0;
-	FileNode** x = paths.find(a);
-	return x ? *x : 0;
-}
-
-Doc* Engine::docAt(const string& abs) {                   	FileNode** x = paths.find(abs);
-	return (x && (*x)->file) ? (*x)->doc : 0;
+Doc* Engine::docAt(const string& abs) {
+	FileNode* n = files.getByAbsPath(abs);
+	return (n && n->file) ? n->doc : nullptr;
 }
 
 Doc* Engine::resolveDoc(const string& a) {
-	FileNode* n = lookup(a);
+	FileNode* n = files.lookup(cwd->path,a);
 	if (!n) { LF.printerr(a + " does not exist"); return 0; }
 	if (!n->file) { LF.printerr(a + " is a folder, not a document"); return 0; }
 	return n->doc;
@@ -84,16 +40,17 @@ string Engine::dispPath(const string& abs) {                 	int k = abs.rfind(
 
 void Engine::Cd(const string& a) {
 	string ab;
-	if (!norm(a, ab)) {
-		if (a == ".." && cwd == root) LF.printerr("already at the root");
+	if (!files.normalize(cwd->path, a, ab)) {
+		if (a == ".." && cwd == files.getRoot()) LF.printerr("already at the root");
 		else LF.printerr(a + " does not exist");
 		return;
 	}
-	FileNode** x = paths.find(ab);
+	FileNode* x = files.getByAbsPath(ab);
 	if (!x) { LF.printerr(a + " does not exist"); return; }
-	if ((*x)->file) { LF.printerr(a + " is not a folder"); return; }
-	cwd = *x;
-	cur = 0;                                   }
+	if (x->file) { LF.printerr(a + " is not a folder"); return; }
+	cwd = x;
+	cur = 0;
+}
 
 bool Engine::docLimit() {
 	if (docs.size() >= 50) { LF.printerr("limit of 50 documents reached"); return true; }
@@ -102,19 +59,19 @@ bool Engine::docLimit() {
 
 bool Engine::nameOk(const string& name, FileNode* par) {
 	if (!validName(name)) { LF.printerr("invalid name \"" + name + "\""); return false; }
-	if (findKid(par, name)) { LF.printerr(name + " already exists in " + par->path); return false; }
+	if (files.findKid(par, name)) { LF.printerr(name + " already exists in " + par->path); return false; }
 	return true;
 }
 
 void Engine::Mkdir(const string& name) {
 	if (!nameOk(name, cwd)) return;
-	mkNode(cwd, name, false);
+	files.createNode(cwd, name, false);
 }
 
 void Engine::New(const string& name) {
 	if (!nameOk(name, cwd)) return;
 	if (docLimit()) return;
-	FileNode* n = mkNode(cwd, name, true);
+	FileNode* n = files.createNode(cwd, name, true);
 	newDoc(n);
 	LF.print_wline("created " + name + " (F" + LF.stringifynum(n->doc->id) + ")");
 	healAll();
@@ -176,7 +133,7 @@ string Engine::fileLine(FileNode* f) {
 }
 
 void Engine::Star(const string& a, bool on) {
-	FileNode* n = lookup(a);
+	FileNode* n = files.lookup(cwd->path, a);
 	if (!n) { LF.printerr(a + " does not exist"); return; }
 	if (!n->file) { LF.printerr("only files can be starred"); return; }
 	if (on && n->starred) { LF.printerr(n->name + " is already starred"); return; }
@@ -185,7 +142,7 @@ void Engine::Star(const string& a, bool on) {
 }
 
 void Engine::Props(const string& a) {
-	FileNode* n = lookup(a);
+	FileNode* n = files.lookup(cwd->path, a);
 	if (!n) { LF.printerr(a + " does not exist"); return; }
 	if (!n->file) { LF.printerr("only files have properties"); return; }
 	string e = extOf(n->name);
@@ -195,11 +152,6 @@ void Engine::Props(const string& a) {
 	LF.print_wline("size: " + LF.stringifynum(docBytes(n->doc)) + " bytes");
 	LF.print_wline("last modified: t=" + LF.stringifynum(n->doc->lastMod));
 	LF.print_wline(string("starred: ") + (n->starred ? "yes" : "no"));
-}
-
-bool Engine::isAncestorOrSame(FileNode* anc, FileNode* n) {
-	for (; n; n = n->parent) if (n == anc) return true;
-	return false;
 }
 
 Doc* Engine::firstStaged(FileNode* n) {
@@ -221,14 +173,13 @@ void Engine::binSubtree(FileNode* n) {
 		n->doc->inBin = true;
 	}
 	for (int i = 0; i < n->child.size(); i++) binSubtree(n->child[i]);
-	paths.erase(n->path);
+	files.detachSubtree(n);
 }
 
-
 void Engine::Rm(const string& a) {
-	FileNode* n = lookup(a);
+	FileNode* n = files.lookup(cwd->path, a);
 	if (!n) { LF.printerr(a + " does not exist"); return; }
-	if (n == root || isAncestorOrSame(n, cwd)) { LF.printerr("cannot remove the root or the current folder"); return; }
+	if (n ==files.getRoot()|| files.isAncestorOrSame(n, cwd)) { LF.printerr("cannot remove thefiles.getRoot()or the current folder"); return; }
 	Doc* bad = firstStaged(n);
 	if (bad) { LF.printerr(bad->node->name + " has staged changes; save or discard first"); return; }
 	BinItem* b = allocate<BinItem>();
@@ -258,12 +209,6 @@ string Engine::restoredName(const string& nm) {
 	return nm.substr(0, k) + "_restored" + nm.substr(k);
 }
 
-void Engine::relink(FileNode* n) {                        	n->path = joinPath(n->parent, n->name);
-	paths.put(n->path, n);
-	if (n->file) n->doc->inBin = false;
-	for (int i = 0; i < n->child.size(); i++) relink(n->child[i]);
-}
-
 void Engine::collectDocs(FileNode* n, DynamicArray<Doc*>& out) {
 	if (n->file) out.push(n->doc);
 	for (int i = 0; i < n->child.size(); i++) collectDocs(n->child[i], out);
@@ -277,13 +222,13 @@ void Engine::Restore(const string& a) {
 	if (bi < 0) { LF.printerr("the bin has no item " + a); return; }
 	BinItem* b = bin[bi];
 	FileNode* node = b->node;
-	FileNode** pp = paths.find(b->origParent);
-	bool avail = pp && !(*pp)->file;
-	FileNode* par = avail ? *pp : root;
+	FileNode* pp = files.lookup(cwd->path, b->origParent);
+	bool avail = pp && !pp->file;
+	FileNode* par = avail ? pp : files.getRoot();
 	string nm = b->origName; bool taken = false;
-	while (findKid(par, nm)) { taken = true; nm = restoredName(nm); }
+	while (files.findKid(par, nm)) { taken = true; nm = restoredName(nm); }
 	node->name = nm; node->parent = par; par->child.push(node);
-	relink(node);
+	files.relinkPaths(node);
 	string orig = b->origName, origPar = b->origParent;
 	bin.removeAt(bi);
 	deallocate(b);

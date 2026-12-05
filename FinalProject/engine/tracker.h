@@ -9,7 +9,6 @@ struct track {
     inline static unsigned long long freed=0;
 };
 
-
 template <class X>
 static X* allocate(int size = 1) {
     if (size < 0) { cout << "ILLEGAL ALLOCATION"; return nullptr; }

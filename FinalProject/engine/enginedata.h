@@ -6,17 +6,6 @@
 
 using namespace std;
 
-struct Doc;
-
-struct FileNode {                // explorer (N-ary tree) node
-	string name, path;
-	bool file, starred;
-	FileNode* parent;
-	DynamicArray<FileNode*> child;
-	Doc* doc;
-	FileNode() : file(false), starred(false), parent(0), doc(0) {}
-};
-
 struct Doc {
 	unsigned int id; FileNode* node;
 	AVLTree tree;            // working text
