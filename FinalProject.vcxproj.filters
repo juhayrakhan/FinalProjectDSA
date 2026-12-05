@@ -28,9 +28,6 @@
     <ClInclude Include="FinalProject\basic structures\minheap.h">
       <Filter>basicstructures</Filter>
     </ClInclude>
-    <ClInclude Include="FinalProject\engine\engine.h">
-      <Filter>engine</Filter>
-    </ClInclude>
     <ClInclude Include="FinalProject\engine\enginedata.h">
       <Filter>engine</Filter>
     </ClInclude>
@@ -46,11 +43,29 @@
     <ClInclude Include="FinalProject\engine\utilityfuncs.h">
       <Filter>engine</Filter>
     </ClInclude>
+    <ClInclude Include="FinalProject\engine\engine.h">
+      <Filter>engine\engine</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FinalProject\main.cpp" />
-    <ClCompile Include="FinalProject\engine\Core.cpp">
-      <Filter>engine</Filter>
+    <ClCompile Include="FinalProject\engine\core.cpp">
+      <Filter>engine\engine</Filter>
+    </ClCompile>
+    <ClCompile Include="FinalProject\engine\doc.cpp">
+      <Filter>engine\engine</Filter>
+    </ClCompile>
+    <ClCompile Include="FinalProject\engine\explorer.cpp">
+      <Filter>engine\engine</Filter>
+    </ClCompile>
+    <ClCompile Include="FinalProject\engine\search.cpp">
+      <Filter>engine\engine</Filter>
+    </ClCompile>
+    <ClCompile Include="FinalProject\engine\tools.cpp">
+      <Filter>engine\engine</Filter>
+    </ClCompile>
+    <ClCompile Include="FinalProject\engine\history.cpp">
+      <Filter>engine\engine</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -67,6 +82,9 @@
     </Filter>
     <Filter Include="engine">
       <UniqueIdentifier>{1c62d3a9-6083-4c29-a9b4-427338dc738d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="engine\engine">
+      <UniqueIdentifier>{2ee34cc1-b476-4ecb-943d-5c3279187c20}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
 </Project>

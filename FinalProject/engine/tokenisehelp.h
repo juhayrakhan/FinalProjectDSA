@@ -29,3 +29,20 @@ inline void distinctTok(const string& s, DynamicArray<string>& out) {
 	out.clear();
 	for (int i = 0; i < all.size(); i++) if (!hasTok(out, all[i])) out.push(all[i]);
 }
+
+inline void split(const string& s, DynamicArray<string>& t, string& tail) {
+	int i = 0, n = s.size();
+	while (i < n) {
+		while (i < n && (s[i] == ' ' || s[i] == '\t' || s[i] == '\r')) i++;
+		if (i >= n) break;
+		if (s[i] == '"') {
+			tail = s.substr(i);
+			while (!tail.empty() && (tail[tail.size() - 1] == ' ' || tail[tail.size() - 1] == '\t')) tail.erase(tail.size() - 1);
+			return;
+		}
+		int j = i;
+		while (j < n && s[j] != ' ' && s[j] != '\t' && s[j] != '\r') j++;
+		t.push(s.substr(i, j - i));
+		i = j;
+	}
+}

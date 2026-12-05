@@ -36,7 +36,12 @@
     <ClInclude Include="FinalProject\engine\utilityfuncs.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="FinalProject\engine\Core.cpp" />
+    <ClCompile Include="FinalProject\engine\core.cpp" />
+    <ClCompile Include="FinalProject\engine\doc.cpp" />
+    <ClCompile Include="FinalProject\engine\explorer.cpp" />
+    <ClCompile Include="FinalProject\engine\history.cpp" />
+    <ClCompile Include="FinalProject\engine\search.cpp" />
+    <ClCompile Include="FinalProject\engine\tools.cpp" />
     <ClCompile Include="FinalProject\main.cpp" />
   </ItemGroup>
   <ItemGroup>

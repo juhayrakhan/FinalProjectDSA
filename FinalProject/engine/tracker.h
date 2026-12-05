@@ -9,8 +9,9 @@ struct track {
     inline static unsigned long long freed=0;
 };
 
+
 template <class X>
-inline static X* allocate(int size = 1) {
+static X* allocate(int size = 1) {
     if (size < 0) { cout << "ILLEGAL ALLOCATION"; return nullptr; }
     track::made++;
     if (size == 1) return new X;
@@ -18,7 +19,7 @@ inline static X* allocate(int size = 1) {
 }
 
 template <class X>
-inline static void deallocate(X* val, int size = 1) {
+static void deallocate(X* val, int size = 1) {
     if (!val) return;
     // no error message above bcs early dynamic array runs do dealloc nullptrs
     // some other places also do that
@@ -29,6 +30,6 @@ inline static void deallocate(X* val, int size = 1) {
 }
 
 // for objects that need parametrised constructors, above doesn't work
-// so we just did track::made++ wherever it ended up happening in code
+// so we just did track_made++ wherever it ended up happening in code
 // dealloc still wrks for those tho
 //

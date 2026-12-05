@@ -1,5 +1,7 @@
 #include "engine.h"
 
+/// only these funcs allowed for shahji to run
+
 void Engine::execute(const string& line) {
 	tick++;                                   // now(): one tick per command line
 	bool wasOn = checkOn;
@@ -79,4 +81,74 @@ void Engine::run(Input& src) {
 void Engine::finishCheck() {
 	LF.print_wline("invariants: all ok (checked after " + LF.stringifynum(checkCount) + " commands)");
 	checkOn = false; checkCount = 0;
+}
+
+/// not these
+
+string Engine::crumb() {
+	DynamicArray<string> rev;
+	for (FileNode* n = cwd; n != root; n = n->parent) rev.push(n->name);
+	DynamicArray<string> seg;
+	seg.push("root");
+	for (int i = rev.size() - 1; i >= 0; i--) seg.push(rev[i]);
+	if (cur) seg.push(cur->node->name);
+	string full;
+	for (int i = 0; i < seg.size(); i++) { if (i) full += " > "; full += seg[i]; }
+	if (full.size() <= 40) return full;
+	// "root > ... > " is 13 characters; keep as many trailing segments as still fit input 40
+	int best = 1;
+	for (int k = 1; k < seg.size(); k++) {
+		int L = 0;
+		for (int i = seg.size() - k; i < seg.size(); i++) { if (i > seg.size() - k) L += 3; L += seg[i].size(); }
+		if (13 + L <= 40) best = k; else break;
+	}
+	string r = "root > ... > ";
+	for (int i = seg.size() - best; i < seg.size(); i++) { if (i > seg.size() - best) r += " > "; r += seg[i]; }
+	return r;
+}
+
+bool Engine::textArg(const string& tail, string& out) {
+	int cond;
+	if (tail.empty() || tail[0] != '"') {
+		LF.printerr("text must be inside double quotes"); return false;
+	}
+	else {
+		string r; int i = 1; bool closed = false;
+		while (i < tail.size()) {
+			char c = tail[i];
+			if (c == '\\' && i + 1 < tail.size() && tail[i + 1] == '"') { r += '"'; i += 2; continue; }
+			if (c == '"') { closed = true; i++; break; }
+			r += c; i++;
+		}
+		if (!closed || i < tail.size()) {
+			LF.printerr("text must be inside double quotes"); return false;
+		}
+		if (r.size() > 200) {
+			LF.printerr("line text is longer than 200 characters");
+			return false;
+		}
+		out = r;
+	}
+	return true;
+}
+
+bool Engine::readAnswer(string& a) {
+	if (!input) return false;
+	while (input->line(a)) {
+		int s = 0;
+		while (s < a.size() && (a[s] == ' ' || a[s] == '\t')) s++;
+		string tr = a.substr(s);
+		while (!tr.empty() && (tr[tr.size() - 1] == ' ' || tr[tr.size() - 1] == '\t')) tr.erase(tr.size() - 1);
+		if (script && (tr.empty() || tr[0] == '#')) continue;
+		a = tr;
+		if (script) LF.print_wline(a);
+		return true;
+	}
+	return false;
+}
+
+void Engine::cmdRun(const string& path) {
+	FileInput f(path);
+	if (!f.ok) { LF.printerr("cannot open file " + path); return; }
+	run(f);
 }
