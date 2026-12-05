@@ -1,7 +1,6 @@
 #include "engine.h"
 using namespace std;
 
-
 bool Engine::validRef(const string& t) {
 	if (t.empty()) return false;
 	if (t[0] != '/') return validName(t);
@@ -37,54 +36,15 @@ void Engine::scanRefs(const string& text, int kind, DynamicArray<string>& out) {
 	}
 }
 
-Edge* Engine::findEdge(DynamicArray<Edge>& a, unsigned int other) {
-	for (int i = 0; i < a.size(); i++) if (a[i].other == other) return &a[i];
-	return 0;
-}
-
-void Engine::dropEdge(DynamicArray<Edge>& a, unsigned int other) {
-	for (int i = 0; i < a.size(); i++) if (a[i].other == other) { a.removeAt(i); return; }
-}
-
-void Engine::bump(DynamicArray<Edge>& a, unsigned int other, int d) {
-	Edge* e = findEdge(a, other);
-	if (e) { e->count += d; if (e->count <= 0) dropEdge(a, other); }
-	else if (d > 0) { Edge x; x.other = other; x.count = d; a.push(x); }
-}
-
-void Engine::edgeAdd(Doc* s, Doc* t, int k, int d) { bump(s->out[k], t->id, d); bump(t->in[k], s->id, d); }
-
-void Engine::unresAdd(Doc* s, int k, const string& path, int d) {
-	DynamicArray<Unres>& a = s->unres[k];
-	for (int i = 0; i < a.size(); i++)
-		if (a[i].path == path) { a[i].count += d; if (a[i].count <= 0) a.removeAt(i); return; }
-	if (d > 0) { Unres u; u.path = path; u.count = d; a.push(u); }
-}
-
-int Engine::unresCount(Doc* s, int k, const string& path) {
-	for (int i = 0; i < s->unres[k].size(); i++) if (s->unres[k][i].path == path) return s->unres[k][i].count;
-	return 0;
-}
-
 bool Engine::wouldCycle(Doc* u, Doc* v, string& cyc) {
+	DynamicArray<unsigned int> cycleIds;
+	if (!docgraph.wouldCreateCycle(u->id, v->id, cycleIds)) return false;
 	if (u == v) { cyc = dispName(u) + " -> " + dispName(v); return true; }
-	int st = ++visitCtr;
-	Stack<Doc*> s;
-	v->visit = st; v->par = 0;
-	s.push(v);
-	bool found = false;
-	while (!s.empty()) {
-		Doc* x = s.pop();
-		if (x == u) { found = true; break; }
-		for (int i = x->out[1].size() - 1; i >= 0; i--) {
-			Doc** y = docById.find(x->out[1][i].other);
-			if (y && (*y)->visit != st) { (*y)->visit = st; (*y)->par = x; s.push(*y); }
-		}
+	cyc = "";
+	for (int i = cycleIds.size() - 1; i >= 0; i--) {
+		Doc** d = docById.find(cycleIds[i]);
+		if (d) cyc += dispName(*d) + " -> ";
 	}
-	if (!found) return false;
-	DynamicArray<Doc*> path;
-	for (Doc* x = u; x; x = x->par) path.push(x);            		cyc = "";
-	for (int i = path.size() - 1; i >= 0; i--) cyc += dispName(path[i]) + " -> ";
 	cyc += dispName(v);
 	return true;
 }
@@ -94,22 +54,22 @@ bool Engine::addRef(Doc* s, int k, const string& path, int d, string* cyc, int m
 	int w = 0;
 	if (d > 0) {
 		if (t) {
-			if (k == 1 && mode != 0 && !findEdge(s->out[k], t->id)) {
+			if (k == 1 && mode != 0 && !docgraph.hasEdge(s->id, t->id, k)) {
 				string c;
 				if (wouldCycle(s, t, c)) {
 					if (mode == 1) { if (cyc) *cyc = c; return false; }
-					unresAdd(s, k, path, d);
+					docgraph.addUnresolved(s->id, k, path, d);
 					if (where) *where = 2;
 					return true;
 				}
 			}
-			edgeAdd(s, t, k, d); w = 1;
+			docgraph.addEdge(s->id, t->id, k, d); w = 1;
 		}
-		else { unresAdd(s, k, path, d); w = 2; }
+		else { docgraph.addUnresolved(s->id, k, path, d); w = 2; }
 	}
 	else {
-		if (t && findEdge(s->out[k], t->id)) { edgeAdd(s, t, k, d); w = 1; }
-		else { unresAdd(s, k, path, d); w = 2; }
+		if (t && docgraph.hasEdge(s->id, t->id, k)) { docgraph.addEdge(s->id, t->id, k, d); w = 1; }
+		else { docgraph.addUnresolved(s->id, k, path, d); w = 2; }
 	}
 	if (where) *where = w;
 	return true;
@@ -142,8 +102,8 @@ bool Engine::applyGraphOps(Doc* d, CircularQueue<Operation>& ops, string& cyc) {
 		if (ds[i].d != 0 && !addRef(d, ds[i].k, ds[i].path, ds[i].d, &cyc, 1, &w)) {
 			for (int j = i - 1; j >= 0; j--) {
 				if (ds[j].d == 0) continue;
-				if (where[j] == 1) { Doc* t = docAt(ds[j].path); if (t) edgeAdd(d, t, ds[j].k, -ds[j].d); }
-				else unresAdd(d, ds[j].k, ds[j].path, -ds[j].d);
+				if (where[j] == 1) { Doc* t = docAt(ds[j].path); if (t) docgraph.addEdge(d->id, t->id, ds[j].k, -ds[j].d); }
+				else docgraph.addUnresolved(d->id, ds[j].k, ds[j].path, -ds[j].d);
 			}
 			return false;
 		}
@@ -152,26 +112,8 @@ bool Engine::applyGraphOps(Doc* d, CircularQueue<Operation>& ops, string& cyc) {
 	return true;
 }
 
-void Engine::detachGraph(Doc* d) {
-	for (int k = 0; k < 2; k++) {
-		for (int i = 0; i < d->in[k].size(); i++) {
-			Doc** s = docById.find(d->in[k][i].other);
-			if (!s) continue;
-			dropEdge((*s)->out[k], d->id);
-			unresAdd(*s, k, d->node->path, d->in[k][i].count);
-		}
-		d->in[k].clear();
-		for (int i = 0; i < d->out[k].size(); i++) {
-			Doc** t = docById.find(d->out[k][i].other);
-			if (t) dropEdge((*t)->in[k], d->id);
-		}
-		d->out[k].clear();
-		d->unres[k].clear();
-	}
-}
-
 void Engine::rebuildGraph(Doc* d) {
-	for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x))
+	for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x))
 		for (int k = 0; k < 2; k++) {
 			DynamicArray<string> r;
 			scanRefs(x->text, k, r);
@@ -183,13 +125,15 @@ void Engine::healAll() {
 	for (int di = 0; di < docs.size(); di++) {
 		Doc* s = docs[di];
 		if (s->inBin) continue;
+		GraphNode* gn = docgraph.get(s->id);
+		if (!gn) continue;
 		for (int k = 0; k < 2; k++) {
-			for (int i = 0; i < s->unres[k].size();) {
-				Doc* t = docAt(s->unres[k][i].path);
+			for (int i = 0; i < gn->unres[k].size();) {
+				Doc* t = docAt(gn->unres[k][i].path);
 				string c;
 				if (t && !(k == 1 && wouldCycle(s, t, c))) {
-					edgeAdd(s, t, k, s->unres[k][i].count);
-					s->unres[k].removeAt(i);
+					docgraph.addEdge(s->id, t->id, k, gn->unres[k][i].count);
+					gn->unres[k].removeAt(i);
 				}
 				else i++;
 			}
@@ -268,8 +212,10 @@ void Engine::Search(const string& arg) {
 
 void Engine::Backlinks() {
 	if (!cur) { LF.printerr("no document is open"); return; }
-	for (int i = 0; i < cur->in[0].size(); i++) {
-		Doc** s = docById.find(cur->in[0][i].other);
+	GraphNode* gn = docgraph.get(cur->id);
+	if (!gn) return;
+	for (int i = 0; i < gn->in[0].size(); i++) {
+		Doc** s = docById.find(gn->in[0][i].other);
 		if (s) LF.print_wline(dispName(*s));
 	}
 }
@@ -278,17 +224,21 @@ void Engine::Related(const string& a) {
 	int h;
 	if (!integerr(a, h) || h < 1) { LF.usage("related <h>"); return; }
 	if (!cur) { LF.printerr("no document is open"); return; }
-	int st = ++visitCtr;
+	HashMap<unsigned long long, char, HId> visited;
 	CircularQueue<Doc*> q; CircularQueue<int> dist;
-	cur->visit = st;
+	visited.put(cur->id, 1);
 	q.push(cur); dist.push(0);
 	while (q.size()) {
 		Doc* x = q.pop(); int dx = dist.pop();
 		if (dx >= h) continue;
-		for (int i = 0; i < x->out[0].size(); i++) {
-			Doc** y = docById.find(x->out[0][i].other);
-			if (!y || (*y)->visit == st) continue;
-			(*y)->visit = st;
+		GraphNode* gn = docgraph.get(x->id);
+		if (!gn) continue;
+		for (int i = 0; i < gn->out[0].size(); i++) {
+			unsigned int yId = gn->out[0][i].other;
+			if (visited.find(yId)) continue;
+			Doc** y = docById.find(yId);
+			if (!y) continue;
+			visited.put(yId, 1);
 			LF.print_wline(LF.stringifynum(dx + 1) + " " + dispName(*y));
 			q.push(*y); dist.push(dx + 1);
 		}
@@ -299,15 +249,20 @@ void Engine::Broken() {
 	for (int i = 0; i < docs.size(); i++) {
 		Doc* d = docs[i];
 		if (d->inBin) continue;
+		GraphNode* gn = docgraph.get(d->id);
+		if (!gn) continue;
 		for (int k = 0; k < 2; k++)
-			for (int j = 0; j < d->unres[k].size(); j++)
-				LF.print_wline(dispName(d) + " -> " + dispPath(d->unres[k][j].path) + (k ? " (embed)" : " (link)"));
+			for (int j = 0; j < gn->unres[k].size(); j++)
+				LF.print_wline(dispName(d) + " -> " + dispPath(gn->unres[k][j].path) + (k ? " (embed)" : " (link)"));
 	}
 }
 
 void Engine::Orphans() {
-	for (int i = 0; i < docs.size(); i++)
-		if (!docs[i]->inBin && docs[i]->in[0].empty()) LF.print_wline(dispName(docs[i]));
+	for (int i = 0; i < docs.size(); i++) {
+		if (docs[i]->inBin) continue;
+		GraphNode* gn = docgraph.get(docs[i]->id);
+		if (gn && gn->in[0].empty()) LF.print_wline(dispName(docs[i]));
+	}
 }
 
 void Engine::Similar(DynamicArray<string>& t) {
@@ -318,7 +273,7 @@ void Engine::Similar(DynamicArray<string>& t) {
 		Doc* d = docs[i];
 		if (d->inBin) continue;
 		DynamicArray<string> all, tk;
-		for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x)) {
+		for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x)) {
 			tokenize(x->text, tk);
 			for (int j = 0; j < tk.size(); j++) all.push(tk[j]);
 		}
@@ -362,7 +317,7 @@ void Engine::Similar(DynamicArray<string>& t) {
 			pickPair(eab, A.n, eba, B.n, en, ed);
 			string line = LF.stringifynum(rank) + " " + dispName(A.d) + " " + dispName(B.d) + " " + LF.stringifynum(nearestperc(bn, bd)) + "% " + LF.stringifynum(nearestperc(en, ed)) + "%";
 			DynamicArray<CommitNode*> la, lb; CommitNode* lca; int sa, sb;
-			lcaOf(A.d, B.d, lca, la, lb, sa, sb);
+			dag.findLCA(A.d->head, B.d->head, lca, la, lb, sa, sb);
 			if (lca) line += " fork-related (LCA " + LF.cid(lca->num) + ")";
 			LF.print_wline(line);
 		}

@@ -41,11 +41,11 @@ struct AvlNode {
     }
 };
 
-struct LineTree {
+struct AVLTree {
    AvlNode* root;
     HashMap<unsigned long long,AvlNode*, HId> ids;
-    LineTree() : root(nullptr) {}
-    ~LineTree() { freeRec(root); }
+    AVLTree() : root(nullptr) {}
+    ~AVLTree() { freeRec(root); }
 
     static void freeRec(AvlNode* n) { 
         if (n==nullptr) return;
@@ -223,12 +223,12 @@ struct LineTree {
         child->size = n->size;
         return child;
     }
-    void copyFrom(const LineTree& o) {    
+    void copyFrom(const AVLTree& o) {    
         clear();
         root = clone(o.root, 0);
         for (AvlNode* x = first(); x; x = next(x)) ids.put(x->id, x);
     }
-    void swapWith(LineTree& o) {
+    void swapWith(AVLTree& o) {
        AvlNode* temp = root; 
        root = o.root;
        o.root = temp;

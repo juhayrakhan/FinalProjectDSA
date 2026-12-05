@@ -3,7 +3,7 @@
 /// only these funcs allowed for shahji to run
 
 void Engine::execute(const string& line) {
-	tick++;                                   // now(): one tick per command line
+	tick++;
 	bool wasOn = checkOn;
 	DynamicArray<string> t; string tail;
 	split(line, t, tail);

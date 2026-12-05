@@ -1,8 +1,6 @@
 #pragma once
 #include "dynamicarray.h"
 
-// ---------------------------------------------------------------- Stable merge sort
-// lesgetSize(x, y) must mean "x strictly before y". Equal items keep their order.
 template <class X, class C>
 void msortRec(X* arr, X* x, int lo, int hi, C lf) {
 	if (hi - lo < 2) return;

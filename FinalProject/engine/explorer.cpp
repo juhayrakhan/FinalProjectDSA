@@ -129,7 +129,7 @@ string Engine::extOf(const string& n) { int k = n.rfind('.'); return k < 0 ? str
 
 long Engine::docBytes(Doc* d) {
 	long s = 0;
-	for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x)) s += x->text.size() + 1;
+	for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x)) s += x->text.size() + 1;
 	return s;
 }
 
@@ -215,10 +215,15 @@ int Engine::countDocs(FileNode* n) {
 	return c;
 }
 
-void Engine::binSubtree(FileNode* n) {                    	if (n->file) { detachGraph(n->doc); n->doc->inBin = true; }
+void Engine::binSubtree(FileNode* n) {
+	if (n->file) {
+		docgraph.detachVertex(n->doc->id, n->doc->node->path);
+		n->doc->inBin = true;
+	}
 	for (int i = 0; i < n->child.size(); i++) binSubtree(n->child[i]);
 	paths.erase(n->path);
 }
+
 
 void Engine::Rm(const string& a) {
 	FileNode* n = lookup(a);

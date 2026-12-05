@@ -7,12 +7,13 @@ Doc* Engine::newDocRaw(FileNode* node) {
 	node->doc = d;
 	docs.push(d);
 	docById.put(d->id, d);
+	docgraph.addVertex(d->id);
 	return d;
 }
 
 Doc* Engine::newDoc(FileNode* node) {
 	Doc* d = newDocRaw(node);
-	CommitNode* c = newCommit(0, 0);
+	CommitNode* c = dag.create(0, 0, tick);
 	c->refs = 1;
 	d->head = c;
 	return d;
@@ -20,42 +21,11 @@ Doc* Engine::newDoc(FileNode* node) {
 
 void Engine::killDoc(Doc* d) {
 	index.purgeFile(d->id);
-	if (d->head) release(d->head);
+	docgraph.removeVertex(d->id);
+	if (d->head) dag.release(d->head);
 	docById.erase(d->id);
 	for (int i = 0; i < docs.size(); i++) if (docs[i] == d) { docs.removeAt(i); break; }
 	deallocate(d);
-}
-
-void Engine::applyFwd(LineTree& t, const Operation& o) {
-	if (o.type == OP_INS) {
-		AvlNode* a = o.anchor ? t.find(o.anchor) : 0;
-		if (o.anchor && !a) a = t.last();
-		t.insertAfter(a, o.id, o.newText, o.currentauthor);
-	}
-	else if (o.type == OP_DEL) {
-		AvlNode* n = t.find(o.id);
-		if (n) t.erase(n);
-	}
-	else {
-		AvlNode* n = t.find(o.id);
-		if (n) { n->text = o.newText; n->author = o.currentauthor; }
-	}
-}
-
-void Engine::applyInv(LineTree& t, const Operation& o) {
-	if (o.type == OP_INS) {
-		AvlNode* n = t.find(o.id);
-		if (n) t.erase(n);
-	}
-	else if (o.type == OP_DEL) {
-		AvlNode* a = o.anchor ? t.find(o.anchor) : 0;
-		if (o.anchor && !a) a = t.last();
-		t.insertAfter(a, o.id, o.oldText, o.originalauthor);
-	}
-	else {
-		AvlNode* n = t.find(o.id);
-		if (n) { n->text = o.oldText; n->author = o.originalauthor; }
-	}
 }
 
 void Engine::As(DynamicArray<string>& t, const string& tail) {
@@ -138,7 +108,7 @@ void Engine::Embed(Doc* d, const string& currentauthor, const string& name) {
 int Engine::blockedCount(Doc* d) {
 	int c = 0;
 	DynamicArray<string> tk;
-	for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x)) {
+	for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x)) {
 		tokenize(x->text, tk);
 		for (int i = 0; i < tk.size(); i++) if (blocked.find(tk[i])) { c++; break; }
 	}
@@ -147,7 +117,7 @@ int Engine::blockedCount(Doc* d) {
 
 void Engine::showDoc(Doc* d, int indent, bool top) {
 	int n = 1;
-	for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x), n++) {
+	for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x), n++) {
 		string pre(indent * 4, ' ');
 		if (top) LF.print_wline(pre + LF.stringifynum(n) + " [" + x->author + "] " + x->text);
 		else LF.print_wline(pre + "[" + x->author + "] " + x->text);
@@ -170,14 +140,17 @@ void Engine::Show() {
 	d->expanding = true;
 	showDoc(d, 0, true);
 	d->expanding = false;
+	GraphNode* gn = docgraph.get(d->id);
+	int outCnt = gn ? gn->out[0].size() : 0;
+	int inCnt = gn ? gn->in[0].size() : 0;
 	LF.print_wline(d->node->name + " | head " + LF.cid(d->head->num) + " | " + LF.stringifynum(d->tree.size()) + " lines | staged " + LF.stringifynum(d->staged.size()) +
-		" | links out " + LF.stringifynum(d->out[0].size()) + " | backlinks " + LF.stringifynum(d->in[0].size()) + " | blocked " + LF.stringifynum(blockedCount(d)));
+		" | links out " + LF.stringifynum(outCnt) + " | backlinks " + LF.stringifynum(inCnt) + " | blocked " + LF.stringifynum(blockedCount(d)));
 }
 
 void Engine::Authors() {
 	if (!cur) { LF.printerr("no document is open"); return; }
 	DynamicArray<string> names; DynamicArray<int> cnt;
-	for (AvlNode* x = cur->tree.first(); x; x = LineTree::next(x)) {
+	for (AvlNode* x = cur->tree.first(); x; x = AVLTree::next(x)) {
 		int k = -1;
 		for (int i = 0; i < names.size(); i++) if (names[i] == x->author) k = i;
 		if (k < 0) { names.push(x->author); cnt.push(1); }
@@ -189,7 +162,7 @@ void Engine::Authors() {
 void Engine::Tac(const string& a) {
 	Doc* d = resolveDoc(a);
 	if (!d) return;
-	Stack<AvlNode*> st;                          		for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x)) st.push(x);
+	Stack<AvlNode*> st;                          		for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x)) st.push(x);
 	while (!st.empty()) {
 		AvlNode* x = st.pop();
 		LF.print_wline(LF.stringifynum(d->tree.rank(x)) + " [" + x->author + "] " + x->text);
@@ -217,7 +190,7 @@ void Engine::Save() {
 		return;
 	}
 	indexOps(d, d->staged);
-	CommitNode* c = newCommit(d->head, 0);
+	CommitNode* c = dag.create(d->head, 0,tick);
 	int nops = d->staged.size();
 	c->ops.takeFrom(d->staged);
 	bloomOps(c->bloom, c->ops);
@@ -231,6 +204,8 @@ void Engine::Discard() {
 	Doc* d = cur;
 	int n = d->staged.size();
 	if (n == 0) { LF.print_wline("nothing to discard"); return; }
-	for (int i = n - 1; i >= 0; i--) applyInv(d->tree, d->staged.get(i));   		d->staged.clear();
+	/// err check
+	for (int i = n - 1; i >= 0; i--) dag.applyOpInverse(d->tree, d->staged.get(i));
+	d->staged.clear();
 	LF.print_wline("discarded " + LF.plural(n, "staged op"));
 }

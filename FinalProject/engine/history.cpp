@@ -1,73 +1,13 @@
 #include "engine.h"
 using namespace std;
 
-CommitNode* Engine::newCommit(CommitNode* p1, CommitNode* p2) {
-	CommitNode* c = allocate<CommitNode>();
-	c->num = ++nextCommit; c->p1 = p1; c->p2 = p2; c->tick = tick;
-	c->depth = p1 ? 1 + max(p1->depth, p2 ? p2->depth : 0) : 0;
-	c->bloom = new Bloom(bloomM, bloomK);
-	track::made++;
-	if (p1) c->bloom->copyFrom(*p1->bloom);       		if (p2) c->bloom->orWith(*p2->bloom);         		if (p1) p1->refs++;
-	if (p2) p2->refs++;
-	commits.put(c->num, c);
-	return c;
-}
-
-void Engine::release(CommitNode* c) {
-	Stack<CommitNode*> s;
-	s.push(c);
-	while (!s.empty()) {
-		CommitNode* x = s.pop();
-		if (--x->refs > 0) continue;
-		if (x->p1) s.push(x->p1);
-		if (x->p2) s.push(x->p2);
-		commits.erase(x->num);
-		deallocate(x);
-	}
-}
-
 void Engine::setHead(Doc* d, CommitNode* c) {
-	c->refs++;
+	dag.retain(c);
 	CommitNode* old = d->head;
 	d->head = c;
-	if (old) release(old);
+	if (old) dag.release(old);
 }
 
-int Engine::stamp(CommitNode* h, int which, DynamicArray<CommitNode*>* list) {
-	int st = ++stampCtr;
-	Stack<CommitNode*> s;
-	s.push(h);
-	while (!s.empty()) {
-		CommitNode* c = s.pop();
-		int& m = which ? c->markB : c->markA;
-		if (m == st) continue;
-		m = st;
-		if (list) list->push(c);
-		if (c->p1) s.push(c->p1);
-		if (c->p2) s.push(c->p2);
-	}
-	return st;
-}
-
-void Engine::lcaOf(Doc* a, Doc* b, CommitNode*& lca, DynamicArray<CommitNode*>& la, DynamicArray<CommitNode*>& lb, int& sa, int& sb) {
-	sa = stamp(a->head, 0, &la);
-	sb = stamp(b->head, 1, &lb);
-	lca = 0;
-	for (int i = 0; i < la.size(); i++) {
-		CommitNode* c = la[i];
-		if (c->markB != sb) continue;
-		if (!lca || c->depth > lca->depth || (c->depth == lca->depth && c->num < lca->num)) lca = c;
-	}
-}
-
-void Engine::replay(CommitNode* head, LineTree& t) {
-	Stack<CommitNode*> s;
-	for (CommitNode* c = head; c; c = c->p1) s.push(c);
-	while (!s.empty()) {
-		CommitNode* c = s.pop();
-		for (int i = 0; i < c->ops.size(); i++) applyFwd(t, c->ops.get(i));
-	}
-}
 
 void Engine::Log() {
 	if (!cur) { LF.printerr("no document is open"); return; }
@@ -93,11 +33,11 @@ void Engine::View(const string& a) {
 	CommitNode* found = 0;
 	for (CommitNode* c = cur->head; c; c = c->p1) if (c->num == (unsigned int)k) found = c;
 	if (!found) { LF.printerr(a + " is not in the first-parent history of " + cur->node->name); return; }
-	LineTree t;
-	replay(found, t);
+	AVLTree t;
+	dag.replay(found, t);
 	LF.print_wline("view " + a + " (read-only, " + LF.plural(t.size(), "line") + ")");
 	int n = 1;
-	for (AvlNode* x = t.first(); x; x = LineTree::next(x), n++) LF.print_wline(LF.stringifynum(n) + " [" + x->author + "] " + x->text);
+	for (AvlNode* x = t.first(); x; x = AVLTree::next(x), n++) LF.print_wline(LF.stringifynum(n) + " [" + x->author + "] " + x->text);
 }
 
 void Engine::Fork(const string& src, const string& nn) {
@@ -108,14 +48,13 @@ void Engine::Fork(const string& src, const string& nn) {
 	if (!nameOk(nn, par)) return;
 	if (docLimit()) return;
 	FileNode* node = mkNode(par, nn, true);
-	Doc* d = newDocRaw(node);                  		d->tree.copyFrom(s->tree);                 		d->head = s->head; s->head->refs++;        		for (int k = 0; k < 2; k++) {
-		for (int i = 0; i < s->out[k].size(); i++) {
-			Doc** t = docById.find(s->out[k][i].other);
-			if (t) edgeAdd(d, *t, k, s->out[k][i].count);
-		}
-		for (int i = 0; i < s->unres[k].size(); i++) d->unres[k].push(s->unres[k][i]);
-	}
-	index.copyFile(s->id, d->id);              		LF.print_wline("created " + nn + " (F" + LF.stringifynum(d->id) + ") as a fork of " + src + " at " + LF.cid(d->head->num));
+	Doc* d = newDocRaw(node);
+	d->tree.copyFrom(s->tree);
+	d->head = s->head; dag.retain(s->head);
+	docgraph.copyForFork(s->id, d->id);
+	index.copyFile(s->id, d->id);
+	index.copyFile(s->id, d->id);
+	LF.print_wline("created " + nn + " (F" + LF.stringifynum(d->id) + ") as a fork of " + src + " at " + LF.cid(d->head->num));
 	healAll();
 }
 
@@ -123,7 +62,7 @@ void Engine::Common(const string& a, const string& b) {
 	Doc* x = resolveDoc(a); if (!x) return;
 	Doc* y = resolveDoc(b); if (!y) return;
 	DynamicArray<CommitNode*> la, lb; CommitNode* lca; int sa, sb;
-	lcaOf(x, y, lca, la, lb, sa, sb);
+	dag.findLCA(x->head, y->head, lca, la, lb, sa, sb);
 	if (!lca) { LF.printerr(a + " and " + b + " share no common ancestor"); return; }
 	LF.print_wline("common ancestor: " + LF.cid(lca->num) + " (depth " + LF.stringifynum(lca->depth) + ")");
 	for (int side = 0; side < 2; side++) {
@@ -166,7 +105,7 @@ void Engine::Merge(const string& inName, const string& tgName) {
 	if (tg->staged.size()) { LF.printerr(tg->node->name + " has staged changes; save or discard first"); return; }
 	if (in2->staged.size()) { LF.printerr(in2->node->name + " has staged changes; save or discard first"); return; }
 	DynamicArray<CommitNode*> la, lb; CommitNode* lca; int sa, sb;
-	lcaOf(tg, in2, lca, la, lb, sa, sb);          		if (in2->head->markA == sa) { LF.print_wline("already up to date"); return; }
+	dag.findLCA(tg->head, in2->head, lca, la, lb, sa, sb);          		if (in2->head->markA == sa) { LF.print_wline("already up to date"); return; }
 	if (!lca) { LF.printerr(inName + " and " + tgName + " share no common ancestor"); return; }
 
 	Stack<CommitNode*> stk;
@@ -180,7 +119,7 @@ void Engine::Merge(const string& inName, const string& tgName) {
 			touched.put(o.id, tc);
 		}
 	}
-	LineTree work;                                 		work.copyFrom(tg->tree);
+	AVLTree work;                                 		work.copyFrom(tg->tree);
 	CircularQueue<Operation> applied;
 	HashMap<unsigned long long, int, HId> dec;
 	int nApp = 0, nSkip = 0, nKept = 0, nNote = 0;
@@ -255,7 +194,8 @@ void Engine::Merge(const string& inName, const string& tgName) {
 		return;
 	}
 	indexOps(tg, applied);
-	CommitNode* c = newCommit(tg->head, in2->head);    		c->ops.takeFrom(applied);
+	CommitNode* c = dag.create(tg->head, in2->head,tick);
+	c->ops.takeFrom(applied);
 	bloomOps(c->bloom, c->ops);
 	setHead(tg, c);
 	tg->tree.swapWith(work);

@@ -24,6 +24,7 @@
     <ClInclude Include="FinalProject\basic structures\avl.h" />
     <ClInclude Include="FinalProject\basic structures\bloom.h" />
     <ClInclude Include="FinalProject\basic structures\bplus.h" />
+    <ClInclude Include="FinalProject\basic structures\commitgraph.h" />
     <ClInclude Include="FinalProject\basic structures\dynamicarray.h" />
     <ClInclude Include="FinalProject\basic structures\hash.h" />
     <ClInclude Include="FinalProject\basic structures\mergesort.h" />
@@ -36,6 +37,7 @@
     <ClInclude Include="FinalProject\engine\utilityfuncs.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="FinalProject\basic structures\graph.h" />
     <ClCompile Include="FinalProject\engine\core.cpp" />
     <ClCompile Include="FinalProject\engine\doc.cpp" />
     <ClCompile Include="FinalProject\engine\explorer.cpp" />
@@ -45,7 +47,7 @@
     <ClCompile Include="FinalProject\main.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <Text Include="FinalProject\tests.txt" />
+    <Text Include="tests.txt" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>

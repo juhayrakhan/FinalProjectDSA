@@ -46,6 +46,9 @@
     <ClInclude Include="FinalProject\engine\engine.h">
       <Filter>engine\engine</Filter>
     </ClInclude>
+    <ClInclude Include="FinalProject\basic structures\commitgraph.h">
+      <Filter>basicstructures</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FinalProject\main.cpp" />
@@ -67,11 +70,9 @@
     <ClCompile Include="FinalProject\engine\history.cpp">
       <Filter>engine\engine</Filter>
     </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <Text Include="FinalProject\tests.txt">
-      <Filter>tests</Filter>
-    </Text>
+    <ClCompile Include="FinalProject\basic structures\graph.h">
+      <Filter>basicstructures</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="basicstructures">
@@ -86,5 +87,10 @@
     <Filter Include="engine\engine">
       <UniqueIdentifier>{2ee34cc1-b476-4ecb-943d-5c3279187c20}</UniqueIdentifier>
     </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="tests.txt">
+      <Filter>tests</Filter>
+    </Text>
   </ItemGroup>
 </Project>

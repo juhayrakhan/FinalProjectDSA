@@ -6,31 +6,6 @@
 
 using namespace std;
 
-const int OP_INS = 0, OP_DEL = 1, OP_EDIT = 2;
-
-// One operation. InsertLine: id=new line, anchor=line above, newText, currentauthor.
-// DeleteLine: id, anchor=prevLineID, oldText, originalauthor (currentauthor = who deleted, for the log).
-// EditLine: id, oldText, newText, originalauthor, currentauthor.
-struct Operation {
-	int type;
-	unsigned long long id, anchor;
-	string oldText, newText;
-	string originalauthor, currentauthor;
-	Operation() : type(0), id(0), anchor(0) {}
-};
-
-struct CommitNode {
-	unsigned int num;
-	CommitNode* p1, * p2;
-	int tick, depth;
-	CircularQueue<Operation> ops;
-	Bloom* bloom;
-	int refs;                 // child commits + document heads
-	int markA, markB, chk;    // traversal stamps / checker scratch
-	CommitNode() : num(0), p1(0), p2(0), tick(0), depth(0), bloom(0), refs(0), markA(0), markB(0), chk(0) {}
-	~CommitNode() { deallocate(bloom); }
-};
-
 struct Doc;
 
 struct FileNode {                // explorer (N-ary tree) node
@@ -42,25 +17,15 @@ struct FileNode {                // explorer (N-ary tree) node
 	FileNode() : file(false), starred(false), parent(0), doc(0) {}
 };
 
-struct Edge {
-	unsigned int other; int count;
-};
-struct Unres {
-	string path; int count;
-	Unres(): path(""), count(0){}
-};
-
 struct Doc {
 	unsigned int id; FileNode* node;
-	LineTree tree;            // working text
+	AVLTree tree;            // working text
 	CircularQueue<Operation> staged;
 	CommitNode* head;
 	int lastMod;
 	bool inBin;
-	DynamicArray<Edge> out[2], in[2];     // [0] links, [1] embeds
-	DynamicArray<Unres> unres[2];
-	int visit; Doc* par; bool expanding;
-	Doc() : id(0), node(0), head(0), lastMod(0), inBin(false), visit(0), par(0), expanding(false) {}
+	bool expanding;
+	Doc() : id(0), node(0), head(0), lastMod(0), inBin(false), expanding(false) {}
 };
 
 struct BinItem { int num; FileNode* node; string origParent; string origName; };

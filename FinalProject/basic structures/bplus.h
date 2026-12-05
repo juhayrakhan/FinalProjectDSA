@@ -3,9 +3,7 @@
 #include<iostream>
 #include<string>
 using namespace std;
-//done need approval from juhara
-//removed this got same output but incase it was this line
-////static_assert(BP_ORDER >= 3, "B+ tree order must be at least 3");
+
 const int BP_ORDER = 4;
 
 const int BP_FUZZ_ORDER = 3;

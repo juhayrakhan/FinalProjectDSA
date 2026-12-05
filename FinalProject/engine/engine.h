@@ -14,37 +14,35 @@ class Engine {
 			deallocate(n);
 	}
 	bool quiet;
-	int tick; unsigned long long nextLine; unsigned int nextFile, nextCommit;
-	int binCtr, stampCtr, visitCtr;
+	int tick; unsigned long long nextLine; unsigned int nextFile;
+	int binCtr, visitCtr;
 	FileNode* root; FileNode* cwd; Doc* cur;
 	HashMap<string, FileNode*, HStr> paths;
 	HashMap<unsigned long long, Doc*, HId> docById;
-	HashMap<unsigned long long, CommitNode*, HId> commits;
+	CommitDAG dag;
 	DynamicArray<Doc*> docs;
 	DynamicArray<BinItem*> bin;
 	BPlus index;
 	CountingBloom bl;
 	HashMap<string, char, HStr> blocked;
 	long avoided;
-	 bool script, checkOn, halted, exiting;
-	long checkCount; unsigned int bloomM, bloomK;
+	bool script, checkOn, halted, exiting;
+	long checkCount;
 	LogFuncs LF;
+	Graph docgraph;
 public:
 	Input* input;
 	Engine(int order=BP_ORDER, bool q=false) : quiet(q), index(order),  // given stuff
-		tick(0), nextLine(0), nextFile(0), nextCommit(0), binCtr(0), stampCtr(0), visitCtr(0), // initial 
+		tick(0), nextLine(0), nextFile(0), binCtr(0), visitCtr(0), // initial 
 		cur(nullptr), 
 		bl(1024, 3), avoided(0), input(nullptr), script(false),
-		checkOn(false), halted(false), exiting(false), checkCount(0), bloomM(32768), bloomK(3),	LF(quiet),
+		checkOn(false), halted(false), exiting(false), checkCount(0), LF(quiet),
 		root(allocate<FileNode>()), cwd(root) { // directory to start off
 		root->path = "/";
 		paths.put("/", root);
 	}
 	~Engine() {
 		for (int i = 0; i < docs.size(); i++) deallocate(docs[i]);
-		for (int i = 0; i < commits.nb; i++)
-			for (HashMap<unsigned long long, CommitNode*, HId>::Node* x = commits.b[i]; x; x = x->next)
-				deallocate(x->val);
 		for (int i = 0; i < bin.size(); i++) { freeFN(bin[i]->node); deallocate(bin[i]); }
 		freeFN(root);
 	}
@@ -113,8 +111,6 @@ private:
 	Doc* newDocRaw(FileNode* node);
 	Doc* newDoc(FileNode* node);
 	void killDoc(Doc* d);
-	static void applyFwd(LineTree& t, const Operation& o);
-	static void applyInv(LineTree& t, const Operation& o);
 	void As(DynamicArray<string>& t, const string& tail);
 	void doInsert(Doc* d, int pos, const string& text, const string& currentauthor);
 	void Embed(Doc* d, const string& currentauthor, const string& name);
@@ -129,12 +125,7 @@ private:
 	/// doc.cpp end
 
 	/// history.cpp start
-	CommitNode* newCommit(CommitNode* p1, CommitNode* p2);
-	void release(CommitNode* c);
 	void setHead(Doc* d, CommitNode* c);
-	int stamp(CommitNode* h, int which, DynamicArray<CommitNode*>* list);
-	void lcaOf(Doc* a, Doc* b, CommitNode*& lca, DynamicArray<CommitNode*>& la, DynamicArray<CommitNode*>& lb, int& sa, int& sb);
-	void replay(CommitNode* head, LineTree& t);
 	void Log();
 	void View(const string& a);
 	void Fork(const string& src, const string& nn);
@@ -147,18 +138,11 @@ private:
 	static bool validRef(const string& t);
 	string absRef(Doc* d, const string& t);
 	static void scanRefs(const string& text, int kind, DynamicArray<string>& out);
-	static Edge* findEdge(DynamicArray<Edge>& a, unsigned int other);
-	static void dropEdge(DynamicArray<Edge>& a, unsigned int other);
-	static void bump(DynamicArray<Edge>& a, unsigned int other, int d);
-	void edgeAdd(Doc* s, Doc* t, int k, int d);
-	void unresAdd(Doc* s, int k, const string& path, int d);
-	static int unresCount(Doc* s, int k, const string& path);
 	bool wouldCycle(Doc* u, Doc* v, string& cyc);
 	bool addRef(Doc* s, int k, const string& path, int d, string* cyc, int mode, int* where = 0);
 	static void addDelta(DynamicArray<Delta>& a, int k, const string& path, int d);
 	void textDeltas(Doc* doc, const string& text, int sign, DynamicArray<Delta>& out);
 	bool applyGraphOps(Doc* d, CircularQueue<Operation>& ops, string& cyc);
-	void detachGraph(Doc* d);
 	void rebuildGraph(Doc* d);
 	void healAll();
 	void idxAdd(Doc* d, unsigned long long line, const string& text);
@@ -186,9 +170,8 @@ private:
 	/// tools.cpp start
 	void Check(const string& a);
 	bool fail(const string& name, const string& detail);
-	bool cycRec(Doc* d, int gray, int black);
 	bool runCheck();
-	bool checkInner(DynamicArray<LineTree*>& sv);
+	bool checkInner(DynamicArray<AVLTree*>& sv);
 	/// tools.cpp end
 };
 
@@ -212,7 +195,7 @@ static string genLine(Engine& e, unsigned int& st) {
 	int r = rnd(st, 100);
 	bool needDoc = (r >= 23 && r < 80) || r == 94 || r == 97 || r == 98 || r == 99;
 	if (needDoc && !e.currentDoc()) return "open " + docn();
-	string au = A[rnd(st, 3)]; //he
+	string au = A[rnd(st, 3)];
 	int sz = e.currentDoc() ? e.currentDoc()->tree.size() : 0;
 	if (r < 4) return "mkdir f" + LF.stringifynum(1 + rnd(st, 2));
 	if (r < 8) { int x = rnd(st, 3); return x == 0 ? string("cd ..") : x == 1 ? string("cd /") : "cd f" + LF.stringifynum(1 + rnd(st, 2)); }
