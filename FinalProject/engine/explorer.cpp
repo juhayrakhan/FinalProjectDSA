@@ -82,7 +82,7 @@ string Engine::dispPath(const string& abs) {                 	int k = abs.rfind(
 	return folder == refFolder()->path ? abs.substr(k + 1) : abs;
 }
 
-void Engine::cmdCd(const string& a) {
+void Engine::Cd(const string& a) {
 	string ab;
 	if (!norm(a, ab)) {
 		if (a == ".." && cwd == root) LF.printerr("already at the root");
@@ -106,12 +106,12 @@ bool Engine::nameOk(const string& name, FileNode* par) {
 	return true;
 }
 
-void Engine::cmdMkdir(const string& name) {
+void Engine::Mkdir(const string& name) {
 	if (!nameOk(name, cwd)) return;
 	mkNode(cwd, name, false);
 }
 
-void Engine::cmdNew(const string& name) {
+void Engine::New(const string& name) {
 	if (!nameOk(name, cwd)) return;
 	if (docLimit()) return;
 	FileNode* n = mkNode(cwd, name, true);
@@ -120,7 +120,7 @@ void Engine::cmdNew(const string& name) {
 	healAll();
 }
 
-void Engine::cmdOpen(const string& a) {
+void Engine::Open(const string& a) {
 	Doc* d = resolveDoc(a);
 	if (d) cur = d;
 }
@@ -144,7 +144,7 @@ int Engine::keyCmp(FileNode* a, FileNode* b, int key) {
 	return x < y ? -1 : (y < x ? 1 : 0);
 }
 
-void Engine::cmdLs(DynamicArray<string>& t) {
+void Engine::Ls(DynamicArray<string>& t) {
 	int key = 0; bool desc = false; int i = 1;
 	if (i < t.size()) {
 		const string& a = t[i];
@@ -175,7 +175,7 @@ string Engine::fileLine(FileNode* f) {
 		LF.stringifynum(docBytes(f->doc)) + " B t=" + LF.stringifynum(f->doc->lastMod);
 }
 
-void Engine::cmdStar(const string& a, bool on) {
+void Engine::Star(const string& a, bool on) {
 	FileNode* n = lookup(a);
 	if (!n) { LF.printerr(a + " does not exist"); return; }
 	if (!n->file) { LF.printerr("only files can be starred"); return; }
@@ -184,7 +184,7 @@ void Engine::cmdStar(const string& a, bool on) {
 	n->starred = on;
 }
 
-void Engine::cmdProps(const string& a) {
+void Engine::Props(const string& a) {
 	FileNode* n = lookup(a);
 	if (!n) { LF.printerr(a + " does not exist"); return; }
 	if (!n->file) { LF.printerr("only files have properties"); return; }
@@ -220,7 +220,7 @@ void Engine::binSubtree(FileNode* n) {                    	if (n->file) { detach
 	paths.erase(n->path);
 }
 
-void Engine::cmdRm(const string& a) {
+void Engine::Rm(const string& a) {
 	FileNode* n = lookup(a);
 	if (!n) { LF.printerr(a + " does not exist"); return; }
 	if (n == root || isAncestorOrSame(n, cwd)) { LF.printerr("cannot remove the root or the current folder"); return; }
@@ -237,7 +237,7 @@ void Engine::cmdRm(const string& a) {
 	LF.print_wline("moved " + n->name + (n->file ? "" : "/") + " to the recycle bin as item " + LF.stringifynum(b->num));
 }
 
-void Engine::cmdBin() {
+void Engine::Bin() {
 	if (bin.empty()) { LF.print_wline("the bin is empty"); return; }
 	for (int i = 0; i < bin.size(); i++) {
 		BinItem* b = bin[i];
@@ -264,7 +264,7 @@ void Engine::collectDocs(FileNode* n, DynamicArray<Doc*>& out) {
 	for (int i = 0; i < n->child.size(); i++) collectDocs(n->child[i], out);
 }
 
-void Engine::cmdRestore(const string& a) {
+void Engine::Restore(const string& a) {
 	int k;
 	if (!integerr(a, k)) { LF.usage("restore <n>"); return; }
 	int bi = -1;
@@ -298,7 +298,7 @@ void Engine::killSubtree(FileNode* n, int& cnt) {
 	deallocate(n);
 }
 
-void Engine::cmdEmptyBin() {
+void Engine::EmptyBin() {
 	if (bin.empty()) { LF.print_wline("the bin is empty"); return; }
 	int items = bin.size(), freed = 0;
 	for (int i = 0; i < bin.size(); i++) { killSubtree(bin[i]->node, freed); deallocate(bin[i]); }

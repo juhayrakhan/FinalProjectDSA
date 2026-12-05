@@ -60,7 +60,7 @@ struct LineTree {
     static int getSize(AvlNode* n) 
     { return n!=nullptr ? n->size : 0; }
     static void upd(AvlNode* n) {
-        n->height= 1 + getMax(getHeight(n->left), getHeight(n->right));
+        n->height= 1 + max(getHeight(n->left), getHeight(n->right));
         n->size = 1 + getSize(n->left) + getSize(n->right);
     }
     int size() const 
@@ -257,7 +257,7 @@ struct LineTree {
         if (!chk(n->left, why, cnt) || !chk(n->right, why, cnt)) return false;
         int bf = getHeight(n->left) - getHeight(n->right);
         if (bf > 1 || bf < -1) { why = "avl-balance|" + nm + ", balance factor " + to_string(bf); return false; }
-        if (n->height != 1 + getMax(getHeight(n->left), getHeight(n->right))) { why = "avl-height|" + nm + ", wrong height"; return false; }
+        if (n->height != 1 + max(getHeight(n->left), getHeight(n->right))) { why = "avl-height|" + nm + ", wrong height"; return false; }
         if (n->size != 1 + getSize(n->left) + getSize(n->right)) { why = "avl-size|" + nm + ", wrong subtree size"; return false; }
        AvlNode** m = ids.find(n->id);
         if (!m || *m != n) { why = "lineid-map|" + nm + " is not mapped to its node"; return false; }

@@ -58,7 +58,7 @@ void Engine::applyInv(LineTree& t, const Operation& o) {
 	}
 }
 
-void Engine::cmdAs(DynamicArray<string>& t, const string& tail) {
+void Engine::As(DynamicArray<string>& t, const string& tail) {
 	if (t.size() < 3) { LF.usage("as <author> add|insert|edit|delete|embed ..."); return; }
 	const string& sub = t[2];
 	const string& author = t[1];
@@ -73,7 +73,7 @@ void Engine::cmdAs(DynamicArray<string>& t, const string& tail) {
 	if (!validAuthor(author)) { LF.printerr("invalid author \"" + author + "\""); return; }
 	if (!cur) { LF.printerr("no document is open"); return; }
 	Doc* d = cur;
-	if (sub == "embed") { cmdEmbed(d, author, t[3]); return; }
+	if (sub == "embed") { Embed(d, author, t[3]); return; }
 	int n = 0;
 	if (sub != "add" && !integerr(t[3], n)) { LF.usage(us); return; }
 	string text;
@@ -120,7 +120,7 @@ void Engine::doInsert(Doc* d, int pos, const string& text, const string& current
 	warnText(d->tree.rank(nn), text);
 }
 
-void Engine::cmdEmbed(Doc* d, const string& currentauthor, const string& name) {
+void Engine::Embed(Doc* d, const string& currentauthor, const string& name) {
 	if (!validRef(name)) { LF.printerr("invalid name \"" + name + "\""); return; }
 	string text = "{{embed:" + name + "}}";
 	if (text.size() > 200) { LF.printerr("line text is longer than 200 characters"); return; }
@@ -164,7 +164,7 @@ void Engine::showDoc(Doc* d, int indent, bool top) {
 	}
 }
 
-void Engine::cmdShow() {
+void Engine::Show() {
 	if (!cur) { LF.printerr("no document is open"); return; }
 	Doc* d = cur;
 	d->expanding = true;
@@ -174,7 +174,7 @@ void Engine::cmdShow() {
 		" | links out " + LF.stringifynum(d->out[0].size()) + " | backlinks " + LF.stringifynum(d->in[0].size()) + " | blocked " + LF.stringifynum(blockedCount(d)));
 }
 
-void Engine::cmdAuthors() {
+void Engine::Authors() {
 	if (!cur) { LF.printerr("no document is open"); return; }
 	DynamicArray<string> names; DynamicArray<int> cnt;
 	for (AvlNode* x = cur->tree.first(); x; x = LineTree::next(x)) {
@@ -186,7 +186,7 @@ void Engine::cmdAuthors() {
 	for (int i = 0; i < names.size(); i++) LF.print_wline(names[i] + " " + LF.plural(cnt[i], "line"));
 }
 
-void Engine::cmdTac(const string& a) {
+void Engine::Tac(const string& a) {
 	Doc* d = resolveDoc(a);
 	if (!d) return;
 	Stack<AvlNode*> st;                          		for (AvlNode* x = d->tree.first(); x; x = LineTree::next(x)) st.push(x);
@@ -206,7 +206,7 @@ void Engine::bloomOps(Bloom* b, CircularQueue<Operation>& ops) {
 	}
 }
 
-void Engine::cmdSave() {
+void Engine::Save() {
 	if (!cur) { LF.printerr("no document is open"); return; }
 	Doc* d = cur;
 	if (d->staged.size() == 0) { LF.print_wline("nothing to save"); return; }
@@ -226,7 +226,7 @@ void Engine::cmdSave() {
 	LF.print_wline("saved " + LF.cid(c->num) + " (" + LF.plural(nops, "op") + ")");
 }
 
-void Engine::cmdDiscard() {
+void Engine::Discard() {
 	if (!cur) { LF.printerr("no document is open"); return; }
 	Doc* d = cur;
 	int n = d->staged.size();

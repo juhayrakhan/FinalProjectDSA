@@ -224,7 +224,7 @@ void Engine::indexOps(Doc* d, CircularQueue<Operation>& ops) {
 	}
 }
 
-void Engine::cmdSearch(const string& arg) {
+void Engine::Search(const string& arg) {
 	string w = arg; bool prefix = false;
 	if (!w.empty() && w[w.size() - 1] == '*') { prefix = true; w.erase(w.size() - 1); }
 	bool good = !w.empty();
@@ -266,7 +266,7 @@ void Engine::cmdSearch(const string& arg) {
 		(prefix ? string("skipped for prefix queries") : LF.stringifynum(passed) + " of " + LF.stringifynum(live) + " documents passed") + ")");
 }
 
-void Engine::cmdBacklinks() {
+void Engine::Backlinks() {
 	if (!cur) { LF.printerr("no document is open"); return; }
 	for (int i = 0; i < cur->in[0].size(); i++) {
 		Doc** s = docById.find(cur->in[0][i].other);
@@ -274,7 +274,7 @@ void Engine::cmdBacklinks() {
 	}
 }
 
-void Engine::cmdRelated(const string& a) {
+void Engine::Related(const string& a) {
 	int h;
 	if (!integerr(a, h) || h < 1) { LF.usage("related <h>"); return; }
 	if (!cur) { LF.printerr("no document is open"); return; }
@@ -295,7 +295,7 @@ void Engine::cmdRelated(const string& a) {
 	}
 }
 
-void Engine::cmdBroken() {
+void Engine::Broken() {
 	for (int i = 0; i < docs.size(); i++) {
 		Doc* d = docs[i];
 		if (d->inBin) continue;
@@ -305,12 +305,12 @@ void Engine::cmdBroken() {
 	}
 }
 
-void Engine::cmdOrphans() {
+void Engine::Orphans() {
 	for (int i = 0; i < docs.size(); i++)
 		if (!docs[i]->inBin && docs[i]->in[0].empty()) LF.print_wline(dispName(docs[i]));
 }
 
-void Engine::cmdSimilar(DynamicArray<string>& t) {
+void Engine::Similar(DynamicArray<string>& t) {
 	int k, pct = 80;
 	if (!integerr(t[1], k) || k < 1 || (t.size() > 2 && (!integerr(t[2], pct) || pct > 100))) { LF.usage("similar <k> [percent]"); return; }
 	DynamicArray<Sh> sh;
@@ -412,7 +412,7 @@ void Engine::warnText(int n, const string& text) {
 		}
 }
 
-void Engine::cmdBlock(const string& a) {
+void Engine::Block(const string& a) {
 	string w = toLowercase(a);
 	if (!blockedWordOk(w)) { LF.printerr("a blocked word may contain only letters and digits"); return; }
 	if (blocked.find(w)) { LF.printerr(w + " is already blocked"); return; }
@@ -421,7 +421,7 @@ void Engine::cmdBlock(const string& a) {
 	LF.print_wline("blocked " + w);
 }
 
-void Engine::cmdUnblock(const string& a) {
+void Engine::Unblock(const string& a) {
 	string w = toLowercase(a);
 	if (!blocked.find(w)) { LF.printerr(w + " is not blocked"); return; }
 	blocked.erase(w);
@@ -429,7 +429,7 @@ void Engine::cmdUnblock(const string& a) {
 	LF.print_wline("unblocked " + w);
 }
 
-void Engine::cmdBlocked() {
+void Engine::Blocked() {
 	DynamicArray<string> ws;
 	for (int i = 0; i < blocked.nb; i++)
 		for (HashMap<string, char, HStr>::Node* x = blocked.b[i]; x; x = x->next) ws.push(x->key);
@@ -438,7 +438,7 @@ void Engine::cmdBlocked() {
 	LF.print_wline("exact lookups avoided: " + LF.stringifynum(avoided));
 }
 
-void Engine::cmdFptest(const string& kind, const string& ms, const string& ks, const string& ns) {
+void Engine::Fptest(const string& kind, const string& ms, const string& ks, const string& ns) {
 	int m, k, n;
 	bool counting = kind == "counting";
 	if ((kind != "bloom" && !counting) || !integerr(ms, m) || !integerr(ks, k) || !integerr(ns, n) ||
@@ -457,7 +457,7 @@ void Engine::cmdFptest(const string& kind, const string& ms, const string& ks, c
 		for (int i = 0; i < n; i++) f.add("w" + LF.stringifynum(i));
 		for (int i = 0; i < 10000; i++) if (f.test("x" + LF.stringifynum(i))) hits++;
 	}
-	double formula = pow(1.0 - exp(-(double)k * n / m), k) * 100.0;
+	double formula = bloomFalsePositiveRate(m, k, n);
 	char b1[64], b2[64];
 	snprintf(b1, sizeof b1, "%.2f%%", formula);
 	snprintf(b2, sizeof b2, "%.2f%%", hits / 100.0);
@@ -466,3 +466,4 @@ void Engine::cmdFptest(const string& kind, const string& ms, const string& ks, c
 	LF.print_wline(string("measured : ") + b2 + " (" + LF.stringifynum(hits) + " of 10000 queries answered \"probably present\")");
 	if (counting) LF.print_wline("counters saturated at 15: " + LF.stringifynum(sat));
 }
+

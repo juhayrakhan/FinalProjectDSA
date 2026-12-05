@@ -5,7 +5,7 @@ using namespace std;
 
 /// DONE TIL HERE
 
-void cmdFuzz(const string& ss, const string& cs);
+void Fuzz(const string& ss, const string& cs);
 struct FuzzIn;
 
 class Engine {
@@ -13,7 +13,7 @@ class Engine {
 		for (int i = 0; i < n->child.size(); i++) freeFN(n->child[i]);
 			deallocate(n);
 	}
-	int bpOrder; bool quiet;
+	bool quiet;
 	int tick; unsigned long long nextLine; unsigned int nextFile, nextCommit;
 	int binCtr, stampCtr, visitCtr;
 	FileNode* root; FileNode* cwd; Doc* cur;
@@ -31,16 +31,7 @@ class Engine {
 	LogFuncs LF;
 public:
 	Input* input;
-	Engine(int order, bool q) : bpOrder(order), quiet(q), index(order),  // given stuff
-		tick(0), nextLine(0), nextFile(0), nextCommit(0), binCtr(0), stampCtr(0), visitCtr(0), // initial 
-		cur(nullptr), 
-		bl(1024, 3), avoided(0), input(nullptr), script(false),
-		checkOn(false), halted(false), exiting(false), checkCount(0), bloomM(32768), bloomK(3),	LF(quiet),
-		root(allocate<FileNode>()), cwd(root) { // directory to start off
-		root->path = "/";
-		paths.put("/", root);
-	}
-	Engine(): bpOrder(BP_ORDER), quiet(false), index(BP_ORDER),  // given stuff
+	Engine(int order=BP_ORDER, bool q=false) : quiet(q), index(order),  // given stuff
 		tick(0), nextLine(0), nextFile(0), nextCommit(0), binCtr(0), stampCtr(0), visitCtr(0), // initial 
 		cur(nullptr), 
 		bl(1024, 3), avoided(0), input(nullptr), script(false),
@@ -72,7 +63,7 @@ private:
 	string crumb();
 	bool textArg(const string& tail, string& out);
 	bool readAnswer(string& a);
-	void cmdRun(const string& path);
+	void Run(const string& path);
 	/// core.cpp end
 
 
@@ -90,32 +81,32 @@ private:
 	FileNode* refFolder();
 	string dispName(Doc* d);
 	string dispPath(const string& abs);
-	void cmdCd(const string& a);
+	void Cd(const string& a);
 	bool docLimit();
 	bool nameOk(const string& name, FileNode* par);
-	void cmdMkdir(const string& name);
-	void cmdNew(const string& name);
-	void cmdOpen(const string& a);
+	void Mkdir(const string& name);
+	void New(const string& name);
+	void Open(const string& a);
 	static string extOf(const string& n);
 	long docBytes(Doc* d);
 	long keystringifynum(FileNode* f, int key);
 	int keyCmp(FileNode* a, FileNode* b, int key);
-	void cmdLs(DynamicArray<string>& t);
+	void Ls(DynamicArray<string>& t);
 	string fileLine(FileNode* f);
-	void cmdStar(const string& a, bool on);
-	void cmdProps(const string& a);
+	void Star(const string& a, bool on);
+	void Props(const string& a);
 	static bool isAncestorOrSame(FileNode* anc, FileNode* n);
 	Doc* firstStaged(FileNode* n);
 	int countDocs(FileNode* n);
 	void binSubtree(FileNode* n);
-	void cmdRm(const string& a);
-	void cmdBin();
+	void Rm(const string& a);
+	void Bin();
 	static string restoredName(const string& nm);
 	void relink(FileNode* n);
 	void collectDocs(FileNode* n, DynamicArray<Doc*>& out);
-	void cmdRestore(const string& a);
+	void Restore(const string& a);
 	void killSubtree(FileNode* n, int& cnt);
-	void cmdEmptyBin();
+	void EmptyBin();
 	/// explorer.cpp end
 
 	/// doc.cpp start
@@ -124,17 +115,17 @@ private:
 	void killDoc(Doc* d);
 	static void applyFwd(LineTree& t, const Operation& o);
 	static void applyInv(LineTree& t, const Operation& o);
-	void cmdAs(DynamicArray<string>& t, const string& tail);
+	void As(DynamicArray<string>& t, const string& tail);
 	void doInsert(Doc* d, int pos, const string& text, const string& currentauthor);
-	void cmdEmbed(Doc* d, const string& currentauthor, const string& name);
+	void Embed(Doc* d, const string& currentauthor, const string& name);
 	int blockedCount(Doc* d);
 	void showDoc(Doc* d, int indent, bool top);
-	void cmdShow();
-	void cmdAuthors();
-	void cmdTac(const string& a);
+	void Show();
+	void Authors();
+	void Tac(const string& a);
 	void bloomOps(Bloom* b, CircularQueue<Operation>& ops);
-	void cmdSave();
-	void cmdDiscard();
+	void Save();
+	void Discard();
 	/// doc.cpp end
 
 	/// history.cpp start
@@ -144,12 +135,12 @@ private:
 	int stamp(CommitNode* h, int which, DynamicArray<CommitNode*>* list);
 	void lcaOf(Doc* a, Doc* b, CommitNode*& lca, DynamicArray<CommitNode*>& la, DynamicArray<CommitNode*>& lb, int& sa, int& sb);
 	void replay(CommitNode* head, LineTree& t);
-	void cmdLog();
-	void cmdView(const string& a);
-	void cmdFork(const string& src, const string& nn);
-	void cmdCommon(const string& a, const string& b);
+	void Log();
+	void View(const string& a);
+	void Fork(const string& src, const string& nn);
+	void Common(const string& a, const string& b);
 	int resolveConflict(unsigned long long id, const string& kind, const string& curTxt, const string& incTxt, HashMap<unsigned long long, int, HId>& dec);
-	void cmdMerge(const string& inName, const string& tgName);
+	void Merge(const string& inName, const string& tgName);
 	/// history.cpp end
 
 	/// search.cpp start
@@ -173,27 +164,27 @@ private:
 	void idxAdd(Doc* d, unsigned long long line, const string& text);
 	void idxDel(Doc* d, unsigned long long line, const string& text);
 	void indexOps(Doc* d, CircularQueue<Operation>& ops);
-	void cmdSearch(const string& arg);
-	void cmdBacklinks();
-	void cmdRelated(const string& a);
-	void cmdBroken();
-	void cmdOrphans();
+	void Search(const string& arg);
+	void Backlinks();
+	void Related(const string& a);
+	void Broken();
+	void Orphans();
 	struct Sh { Doc* d; int n; Bloom* bf; HashMap<string, char, HStr>* set; DynamicArray<string>* list; };
-	void cmdSimilar(DynamicArray<string>& t);
+	void Similar(DynamicArray<string>& t);
 	void pairCounts(Sh& A, Sh& B, long& ab, long& ba, long& eab, long& eba);
 	static void pickPair(long x1, long d1, long x2, long d2, long& n, long& d);
 	static double pickFrac(long x1, long d1, long x2, long d2);
 	bool blockedWordOk(const string& w);
 	bool isBlockedTok(const string& tok);
 	void warnText(int n, const string& text);
-	void cmdBlock(const string& a);
-	void cmdUnblock(const string& a);
-	void cmdBlocked();
-	void cmdFptest(const string& kind, const string& ms, const string& ks, const string& ns);
+	void Block(const string& a);
+	void Unblock(const string& a);
+	void Blocked();
+	void Fptest(const string& kind, const string& ms, const string& ks, const string& ns);
 	/// search.cpp end
 
 	/// tools.cpp start
-	void cmdCheck(const string& a);
+	void Check(const string& a);
 	bool fail(const string& name, const string& detail);
 	bool cycRec(Doc* d, int gray, int black);
 	bool runCheck();
@@ -201,7 +192,7 @@ private:
 	/// tools.cpp end
 };
 
-static int rnd(unsigned int& st, int n) {               // state = (state * 1103515245 + 12345) mod 2^31
+static int rnd(unsigned int& st, int n) {  
 	st = (unsigned int)(((unsigned long long)st * 1103515245ULL + 12345ULL) % 2147483648ULL);
 	return ((st >> 8) % (unsigned int)n);
 }
@@ -248,7 +239,7 @@ static string genLine(Engine& e, unsigned int& st) {
 	int x = rnd(st, 4);
 	return x == 0 ? string("show") : x == 1 ? string("authors") : x == 2 ? string("ls") : string("props " + docn());
 }
-struct FuzzIn : Input {                        // answers merge prompts and records them
+struct FuzzIn : Input {   
 	unsigned int* st; ofstream* f;
 	bool line(string& o) {
 		o = (rnd(*st, 2) == 0) ? "keep" : "take";
@@ -258,7 +249,7 @@ struct FuzzIn : Input {                        // answers merge prompts and reco
 	bool isScript() { return false; }
 };
 
-inline void cmdFuzz(const string& ss, const string& cs) {
+inline void Fuzz(const string& ss, const string& cs) {
 	bool temp=false; LogFuncs LF(temp);
 	int seed, count;
 	if (!integerr(ss, seed) || !integerr(cs, count)) { LF.usage("fuzz <seed> <count>"); return; }
@@ -266,7 +257,7 @@ inline void cmdFuzz(const string& ss, const string& cs) {
 	ofstream f(fname.c_str());
 	if (!f) { LF.printerr("cannot write " + fname); return; }
 	unsigned int st = (unsigned int)seed;
-	Engine fe(BP_FUZZ_ORDER, true);                        // fresh engine, B+ tree order 3, output muted
+	Engine fe(BP_FUZZ_ORDER, true);
 	FuzzIn fi; fi.st = &st; fi.f = &f;
 	fe.input = &fi;
 	f << "check on\n";
@@ -274,7 +265,7 @@ inline void cmdFuzz(const string& ss, const string& cs) {
 	int ran = 0;
 	for (int i = 0; i < count && !fe.isHalted(); i++) {
 		string line = genLine(fe, st);
-		f << line << "\n"; f.flush();          // written as generated, so a crash can be replayed
+		f << line << "\n"; f.flush();
 		fe.execute(line);
 		ran++;
 	}

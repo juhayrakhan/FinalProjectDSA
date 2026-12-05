@@ -4,7 +4,7 @@ using namespace std;
 CommitNode* Engine::newCommit(CommitNode* p1, CommitNode* p2) {
 	CommitNode* c = allocate<CommitNode>();
 	c->num = ++nextCommit; c->p1 = p1; c->p2 = p2; c->tick = tick;
-	c->depth = p1 ? 1 + getMax(p1->depth, p2 ? p2->depth : 0) : 0;
+	c->depth = p1 ? 1 + max(p1->depth, p2 ? p2->depth : 0) : 0;
 	c->bloom = new Bloom(bloomM, bloomK);
 	track::made++;
 	if (p1) c->bloom->copyFrom(*p1->bloom);       		if (p2) c->bloom->orWith(*p2->bloom);         		if (p1) p1->refs++;
@@ -69,7 +69,7 @@ void Engine::replay(CommitNode* head, LineTree& t) {
 	}
 }
 
-void Engine::cmdLog() {
+void Engine::Log() {
 	if (!cur) { LF.printerr("no document is open"); return; }
 	for (CommitNode* c = cur->head; c; c = c->p1) {
 		string s = LF.cid(c->num) + " t=" + LF.stringifynum(c->tick) + " depth " + LF.stringifynum(c->depth);
@@ -86,13 +86,12 @@ void Engine::cmdLog() {
 	}
 }
 
-void Engine::cmdView(const string& a) {
+void Engine::View(const string& a) {
 	if (!cur) { LF.printerr("no document is open"); return; }
 	int k = 0;
-	bool ok = a.size() > 1 && a[0] == 'c' && integerr(a.substr(1), k);
-	if (!ok) { LF.usage("view <commit>"); return; }
+	if (!parseCommitId(a, k)) { LF.usage("view <commit>"); return; }
 	CommitNode* found = 0;
-	for (CommitNode* c = cur->head; c; c = c->p1) if (c->num == k) found = c;
+	for (CommitNode* c = cur->head; c; c = c->p1) if (c->num == (unsigned int)k) found = c;
 	if (!found) { LF.printerr(a + " is not in the first-parent history of " + cur->node->name); return; }
 	LineTree t;
 	replay(found, t);
@@ -101,7 +100,7 @@ void Engine::cmdView(const string& a) {
 	for (AvlNode* x = t.first(); x; x = LineTree::next(x), n++) LF.print_wline(LF.stringifynum(n) + " [" + x->author + "] " + x->text);
 }
 
-void Engine::cmdFork(const string& src, const string& nn) {
+void Engine::Fork(const string& src, const string& nn) {
 	Doc* s = resolveDoc(src);
 	if (!s) return;
 	if (s->staged.size()) { LF.printerr(s->node->name + " has staged changes; save or discard first"); return; }
@@ -120,7 +119,7 @@ void Engine::cmdFork(const string& src, const string& nn) {
 	healAll();
 }
 
-void Engine::cmdCommon(const string& a, const string& b) {
+void Engine::Common(const string& a, const string& b) {
 	Doc* x = resolveDoc(a); if (!x) return;
 	Doc* y = resolveDoc(b); if (!y) return;
 	DynamicArray<CommitNode*> la, lb; CommitNode* lca; int sa, sb;
@@ -160,7 +159,7 @@ int Engine::resolveConflict(unsigned long long id, const string& kind, const str
 	}
 }
 
-void Engine::cmdMerge(const string& inName, const string& tgName) {
+void Engine::Merge(const string& inName, const string& tgName) {
 	Doc* in2 = resolveDoc(inName); if (!in2) return;
 	Doc* tg = resolveDoc(tgName); if (!tg) return;
 	if (in2 == tg) { LF.printerr("a document cannot be merged into itself"); return; }
