@@ -43,9 +43,9 @@ struct LogFuncs {
 
 	void print_wline(const string& s) { if (!quiet) cout << s << "\n"; }
 
-	void printerr(const string& s) { print_wline("\033[38;5;204merror: " + s+ "\033[0m"); }
+	void printerr(const string& s) { print_wline("error: " + s); }
 
-	void usage(const string& s) { printerr("\033[38;5;219musage: " + s+ "\033[0m"); }
+	void usage(const string& s) { printerr("usage: " + s); }
 
 	string stringifynum(long v) { return to_string(v); }
 

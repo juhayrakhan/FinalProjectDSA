@@ -42,8 +42,13 @@ struct FileNode {                // explorer (N-ary tree) node
 	FileNode() : file(false), starred(false), parent(0), doc(0) {}
 };
 
-struct Edge { unsigned int other; int count; };
-struct Unres { string path; int count; };
+struct Edge {
+	unsigned int other; int count;
+};
+struct Unres {
+	string path; int count;
+	Unres(): path(""), count(0){}
+};
 
 struct Doc {
 	unsigned int id; FileNode* node;

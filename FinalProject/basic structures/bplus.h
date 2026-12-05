@@ -14,6 +14,7 @@ struct Posting
 {
     unsigned int file;
     unsigned long long line;
+    Posting(): file(-1), line(-1){}
 };
 
 inline int cmpPost(const Posting& a, const Posting& b) {
@@ -25,6 +26,7 @@ struct KP
 {
     string key;
     Posting p;
+    KP(): key(""){}
 };
 
 struct BNode {

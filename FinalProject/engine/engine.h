@@ -138,7 +138,7 @@ public:
 			int s = 0;
 			while (s < line.size() && (line[s] == ' ' || line[s] == '\t')) s++;
 			if (s >= line.size() || line[s] == '#') continue;           // blank / comment: no echo, no tick
-			if (script) LF.print_wline("\033[38;5;153m"+crumb() + " $ " + line+ "\033[0m");
+			if (script) LF.print_wline(crumb() + " $ " + line);
 			execute(line);
 		}
 		input = saveIn; script = saveScript;

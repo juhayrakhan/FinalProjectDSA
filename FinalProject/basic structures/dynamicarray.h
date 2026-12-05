@@ -52,9 +52,6 @@ public:
 };
 
 
-/// STUFF AHEAD OF THIS MUST BE MOVED
-
-
 template <class X>
 struct Stack {
 	DynamicArray<X> arr;
