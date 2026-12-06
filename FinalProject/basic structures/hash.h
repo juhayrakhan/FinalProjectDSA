@@ -30,6 +30,7 @@ struct HashMap {
 		K key;
 		V val;
 		Node* next;
+		Node() { next = nullptr;  key = K(); val = V(); }
 	};
 	Node** b;
 	int nb;

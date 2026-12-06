@@ -18,7 +18,7 @@ struct AvlNode {
         parent = nullptr;
         height = 1;
         size = 1;
-
+        id = -1;
     }
     AvlNode(unsigned long long i, string t, string a) {
         id = i;
