@@ -1,24 +1,41 @@
-#pragma once
-#include "dynamicarray.h"
+#include "minheap.h"
+
+/// complete 
+
+template <class X>
+void swapItems(X& a, X& b) {
+    X temp = a;
+    a = b;
+    b = temp;
+}
 
 template <class X, class C>
-void msortRec(X* arr, X* x, int lo, int hi, C lf) {
-	if (hi - lo < 2) return;
-	int mid = (lo + hi) / 2;
-	msortRec(arr, x, lo, mid, lf);
-	msortRec(arr, x, mid, hi, lf);
-	int i = lo, j = mid, k = lo;
-	while (i < mid && j < hi) { if (lf(arr[j], arr[i])) x[k++] = arr[j++]; else x[k++] = arr[i++]; }
-	while (i < mid) x[k++] = arr[i++];
-	while (j < hi) x[k++] = arr[j++];
-	for (k = lo; k < hi; k++) arr[k] = x[k];
+void siftDown(X* arr, int start, int end, C lf) {
+    int root = start;
+    while (2 * root + 1 < end) {
+        int child = 2 * root + 1;
+        int swapIdx = root;
+        if (lf(arr[swapIdx], arr[child]))
+            swapIdx = child;
+        if (child + 1 < end && lf(arr[swapIdx], arr[child + 1]))
+            swapIdx = child + 1;
+        if (swapIdx == root)
+            return;
+        swapItems(arr[root], arr[swapIdx]);
+        root = swapIdx;
+    }
 }
 
 template <class X, class C>
 void stableSort(DynamicArray<X>& v, C lf) {
-	if (v.size() < 2) return;
-	X* tmp = allocate<X>(v.size());
-	msortRec(v.arr, tmp, 0, v.size(), lf);
-	deallocate(tmp, 2);
-}
+    int n = v.size();
+    if (n < 2) return;
 
+    for (int start = (n - 2) / 2; start >= 0; start--)
+        siftDown(v.arr, start, n, lf);
+
+    for (int end = n - 1; end > 0; end--) {
+        swapItems(v.arr[0], v.arr[end]);
+        siftDown(v.arr, 0, end, lf);
+    }
+}

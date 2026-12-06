@@ -10,7 +10,7 @@
 #include <string>
 using namespace std;
 
-const int OP_INS = 0, OP_DEL = 1, OP_EDIT = 2;
+/// complete 
 
 struct Operation {
 	int type;
@@ -139,13 +139,13 @@ public:
 	}
 
 	void applyOpForward(AVLTree& t, const Operation& o) {
-		if (o.type == OP_INS) {
+		if (o.type == 1) {
 			AvlNode* a = 0;
 			if (o.anchor != 0) a = t.find(o.anchor);
 			if (o.anchor != 0 && a == 0) a = t.last();
 			t.insertAfter(a, o.id, o.newText, o.currentauthor);
 		}
-		else if (o.type == OP_DEL) {
+		else if (o.type == 2) {
 			AvlNode* n = t.find(o.id);
 			if (n) t.erase(n);
 		}
@@ -156,11 +156,11 @@ public:
 	}
 
 	void applyOpInverse(AVLTree& t, const Operation& o) {
-		if (o.type == OP_INS) {
+		if (o.type == 1) {
 			AvlNode* n = t.find(o.id);
 			if (n) t.erase(n);
 		}
-		else if (o.type == OP_DEL) {
+		else if (o.type == 2) {
 			AvlNode* a = 0;
 			if (o.anchor != 0) a = t.find(o.anchor);
 			if (o.anchor != 0 && a == 0) a = t.last();

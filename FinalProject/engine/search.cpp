@@ -3,8 +3,10 @@
 #include "../basic structures/minheap.h"
 using namespace std;
 
-static bool sortPostingsAsc(const Posting& a, const Posting& b) {
-	return cmpPost(a, b) < 0;
+/// complete 
+
+static bool sortFileLineingsAsc(const FileLine& a, const FileLine& b) {
+	return cmpFileLine(a, b) < 0;
 }
 
 static bool sortWordsAsc(const string& a, const string& b) {
@@ -103,10 +105,10 @@ bool Engine::applyGraphOps(Doc* doc, CircularQueue<Operation>& ops, string& cycl
 	DynamicArray<Delta> deltas;
 	for (int i = 0; i < ops.size(); i++) {
 		Operation& op = ops.get(i);
-		if (op.type == OP_INS) {
+		if (op.type == 1) {
 			textDeltas(doc, op.newText, 1, deltas);
 		}
-		else if (op.type == OP_DEL) {
+		else if (op.type == 2) {
 			textDeltas(doc, op.oldText, -1, deltas);
 		}
 		else {
@@ -173,7 +175,7 @@ void Engine::healAll() {
 void Engine::idxAdd(Doc* doc, unsigned long long lineId, const string& text) {
 	DynamicArray<string> words;
 	uniquewords(text, words);
-	Posting post;
+	FileLine post;
 	post.file = doc->id;
 	post.line = lineId;
 	for (int i = 0; i < words.size(); i++)
@@ -183,7 +185,7 @@ void Engine::idxAdd(Doc* doc, unsigned long long lineId, const string& text) {
 void Engine::idxDel(Doc* doc, unsigned long long lineId, const string& text) {
 	DynamicArray<string> words;
 	uniquewords(text, words);
-	Posting post;
+	FileLine post;
 	post.file = doc->id;
 	post.line = lineId;
 	for (int i = 0; i < words.size(); i++)
@@ -193,15 +195,15 @@ void Engine::idxDel(Doc* doc, unsigned long long lineId, const string& text) {
 void Engine::indexOps(Doc* doc, CircularQueue<Operation>& ops) {
 	for (int i = 0; i < ops.size(); i++) {
 		Operation& op = ops.get(i);
-		if (op.type == OP_INS) 
+		if (op.type == 1) 
 			idxAdd(doc, op.id, op.newText);
-		else if (op.type == OP_DEL) 
+		else if (op.type == 2) 
 			idxDel(doc, op.id, op.oldText);
 		else {
 			DynamicArray<string> oldWords, newWords;
 			uniquewords(op.oldText, oldWords);
 			uniquewords(op.newText, newWords);
-			Posting post;
+			FileLine post;
 			post.file = doc->id;
 			post.line = op.id;
 			for (int j = 0; j < oldWords.size(); j++) 
@@ -238,17 +240,17 @@ void Engine::Search(const string& queryArg) {
 		if (!isPrefix && docs[i]->head->bloom->test(term)) bloomPassed++;
 	}
 
-	DynamicArray<Posting> postings;
+	DynamicArray<FileLine> postings;
 	if (isPrefix) {
 		index.scanPrefix(term, postings);
-		stableSort(postings, sortPostingsAsc);
+		stableSort(postings, sortFileLineingsAsc);
 	}
 	else {
 		if (bloomPassed == 0) {
 			LF.print_wline("no matches");
 			return;
 		}
-		DynamicArray<Posting>* bucket = index.get(term);
+		DynamicArray<FileLine>* bucket = index.get(term);
 		if (bucket) {
 			for (int i = 0; i < bucket->size(); i++) postings.push((*bucket)[i]);
 		}
@@ -259,7 +261,7 @@ void Engine::Search(const string& queryArg) {
 	DynamicArray<string> linesOut;
 
 	for (int i = 0; i < postings.size(); i++) {
-		if (i > 0 && cmpPost(postings[i], postings[i - 1]) == 0) continue;
+		if (i > 0 && cmpFileLine(postings[i], postings[i - 1]) == 0) continue;
 		Doc** docPtr = docById.find(postings[i].file);
 		if (!docPtr || (*docPtr)->inBin) continue;
 		Doc* doc = *docPtr;

@@ -1,6 +1,8 @@
 #include "engine.h"
 using namespace std;
 
+/// complete 
+
 Doc* Engine::newDocRaw(FileNode* node) {
 	Doc* d = allocate<Doc>();
 	d->id = ++nextFile;
@@ -114,7 +116,7 @@ void Engine::as(DynamicArray<string>& args, const string& tail) {
 
 	if (action == "edit") {
 		Operation op;
-		op.type = OP_EDIT;
+		op.type = 3;
 		op.id = targetNode->id;
 		op.oldText = targetNode->text;
 		op.newText = text;
@@ -129,7 +131,7 @@ void Engine::as(DynamicArray<string>& args, const string& tail) {
 	}
 	else {
 		Operation op;
-		op.type = OP_DEL;
+		op.type = 2;
 		op.id = targetNode->id;
 		op.anchor = lineNum > 1 ? doc->tree.select(lineNum - 1)->id : 0;
 		op.oldText = targetNode->text;
@@ -149,7 +151,7 @@ void Engine::doInsert(Doc* d, int pos, const string& text, const string& author)
 	unsigned long long lineId = ++nextLine;
 
 	Operation op;
-	op.type = OP_INS;
+	op.type = 1;
 	op.id = lineId;
 	op.anchor = 0;
 	if (anchor) op.anchor = anchor->id;
@@ -268,7 +270,7 @@ void Engine::bloomOps(Bloom* filter, CircularQueue<Operation>& ops) {
 	DynamicArray<string> tokens;
 	for (int i = 0; i < ops.size(); i++) {
 		Operation& op = ops.get(i);
-		if (op.type == OP_DEL) continue;
+		if (op.type == 2) continue;
 		cleanstring(op.newText, tokens);
 		for (int j = 0; j < tokens.size(); j++)
 			filter->add(tokens[j]);

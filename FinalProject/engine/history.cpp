@@ -2,6 +2,8 @@
 #include "../basic structures/mergesort.h"
 using namespace std;
 
+/// complete 
+
 void Engine::setHead(Doc* d, CommitNode* c) {
 	dag.retain(c);
 	CommitNode* oldHead = d->head;
@@ -154,9 +156,9 @@ void Engine::Merge(const string& inName, const string& tgName) {
 	for (CommitNode* c = target->head; c && c->markB != stampB; c = c->p1) {
 		for (int i = c->ops.size() - 1; i >= 0; i--) {
 			Operation& op = c->ops.get(i);
-			if (op.type == OP_INS || targetEdits.find(op.id)) continue;
+			if (op.type == 1 || targetEdits.find(op.id)) continue;
 			Touch tc;
-			tc.kind = (op.type == OP_EDIT) ? 1 : 2;
+			tc.kind = (op.type == 3) ? 1 : 2;
 			tc.prev = op.anchor;
 			targetEdits.put(op.id, tc);
 		}
@@ -173,7 +175,7 @@ void Engine::Merge(const string& inName, const string& tgName) {
 		CommitNode* c = incomingCommits.pop();
 		for (int i = 0; i < c->ops.size() && !aborted; i++) {
 			Operation& op = c->ops.get(i);
-			if (op.type == OP_INS) {
+			if (op.type == 1) {
 				if (workTree.find(op.id)) { nSkip++; continue; }
 				unsigned long long anchorUsed = op.anchor;
 				AvlNode* anchorNode = nullptr;
@@ -188,13 +190,13 @@ void Engine::Merge(const string& inName, const string& tgName) {
 				}
 				AvlNode* inserted = workTree.insertAfter(anchorNode, op.id, op.newText, op.currentauthor);
 				Operation rec;
-				rec.type = OP_INS; rec.id = op.id; rec.anchor = anchorUsed;
+				rec.type = 1; rec.id = op.id; rec.anchor = anchorUsed;
 				rec.newText = op.newText; rec.currentauthor = op.currentauthor;
 				appliedOps.push(rec);
 				nApp++;
 				warnText(workTree.rank(inserted), op.newText);
 			}
-			else if (op.type == OP_DEL) {
+			else if (op.type == 2) {
 				AvlNode* node = workTree.find(op.id);
 				if (!node) { nSkip++; continue; }
 				if (targetEdits.find(op.id)) {
@@ -204,7 +206,7 @@ void Engine::Merge(const string& inName, const string& tgName) {
 				}
 				int rk = workTree.rank(node);
 				Operation rec;
-				rec.type = OP_DEL; rec.id = op.id;
+				rec.type = 2; rec.id = op.id;
 				rec.anchor = rk > 1 ? workTree.select(rk - 1)->id : 0;
 				rec.oldText = node->text; rec.originalauthor = node->author; rec.currentauthor = op.currentauthor;
 				workTree.erase(node);
@@ -228,7 +230,7 @@ void Engine::Merge(const string& inName, const string& tgName) {
 					}
 					AvlNode* inserted = workTree.insertAfter(anchorNode, op.id, op.newText, op.currentauthor);
 					Operation rec;
-					rec.type = OP_INS; rec.id = op.id; rec.anchor = anchorNode ? anchorNode->id : 0;
+					rec.type = 1; rec.id = op.id; rec.anchor = anchorNode ? anchorNode->id : 0;
 					rec.newText = op.newText; rec.currentauthor = op.currentauthor;
 					appliedOps.push(rec);
 					nApp++;
@@ -241,7 +243,7 @@ void Engine::Merge(const string& inName, const string& tgName) {
 					if (choice == 0) { nKept++; continue; }
 				}
 				Operation rec;
-				rec.type = OP_EDIT; rec.id = op.id; rec.oldText = node->text; rec.newText = op.newText;
+				rec.type = 3; rec.id = op.id; rec.oldText = node->text; rec.newText = op.newText;
 				rec.originalauthor = node->author; rec.currentauthor = op.currentauthor;
 				node->text = op.newText;
 				node->author = op.currentauthor;

@@ -1,7 +1,8 @@
 #pragma once
 #include <string>
 using namespace std;
-//done
+
+/// complete 
 
 inline unsigned int fnv1a(const string& s) {
 	unsigned int h = 2166136261u;
