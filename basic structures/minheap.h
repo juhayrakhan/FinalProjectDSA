@@ -1,8 +1,6 @@
 #pragma once
 #include "dynamicarray.h"
 
-/// complete 
-
 struct HeapItem
 {
 	double score;

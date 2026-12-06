@@ -2,8 +2,6 @@
 #include <string>
 using namespace std;
 
-/// complete 
-
 inline unsigned int fnv1a(const string& s) {
 	unsigned int h = 2166136261u;
 	for (int i = 0; i < s.size(); i++)

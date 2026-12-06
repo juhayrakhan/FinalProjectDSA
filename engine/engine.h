@@ -3,9 +3,7 @@
 #include "enginestringhelp.h"
 #include "../basic structures/bplus.h"
 #include "../basic structures/graph.h"
-using namespace std;
-
-/// complete 
+using namespace std; 
 
 const int docmax = 50;
 

@@ -19,36 +19,32 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="FinalProject\basic structures\circularqueue.h" />
-    <ClInclude Include="FinalProject\basic structures\avl.h" />
-    <ClInclude Include="FinalProject\basic structures\bloom.h" />
-    <ClInclude Include="FinalProject\basic structures\bplus.h" />
-    <ClInclude Include="FinalProject\basic structures\commitgraph.h" />
-    <ClInclude Include="FinalProject\basic structures\dynamicarray.h" />
-    <ClInclude Include="FinalProject\basic structures\hash.h" />
-    <ClInclude Include="FinalProject\basic structures\mergesort.h" />
-    <ClInclude Include="FinalProject\basic structures\minheap.h" />
-    <ClInclude Include="FinalProject\basic structures\N_arytree.h" />
-    <ClInclude Include="FinalProject\basic structures\stack.h" />
-    <ClInclude Include="FinalProject\engine\engine.h" />
-    <ClInclude Include="FinalProject\engine\enginedata.h" />
-    <ClInclude Include="FinalProject\engine\enginestringhelp.h" />
-    <ClInclude Include="FinalProject\engine\tracker.h" />
-    <ClInclude Include="FinalProject\engine\utilityfuncs.h" />
+    <ClCompile Include="engine\core.cpp" />
+    <ClCompile Include="engine\doc.cpp" />
+    <ClCompile Include="engine\explorer.cpp" />
+    <ClCompile Include="engine\history.cpp" />
+    <ClCompile Include="engine\search.cpp" />
+    <ClCompile Include="engine\tools.cpp" />
+    <ClCompile Include="src\main.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="FinalProject\basic structures\graph.h" />
-    <ClCompile Include="FinalProject\engine\core.cpp" />
-    <ClCompile Include="FinalProject\engine\doc.cpp" />
-    <ClCompile Include="FinalProject\engine\explorer.cpp" />
-    <ClCompile Include="FinalProject\engine\history.cpp" />
-    <ClCompile Include="FinalProject\engine\search.cpp" />
-    <ClCompile Include="FinalProject\engine\tools.cpp" />
-    <ClCompile Include="FinalProject\main.cpp" />
-  </ItemGroup>
-  <ItemGroup>
-    <Text Include="fuzz_42.txt" />
-    <Text Include="tests.txt" />
+    <ClInclude Include="basic structures\avl.h" />
+    <ClInclude Include="basic structures\bloom.h" />
+    <ClInclude Include="basic structures\bplus.h" />
+    <ClInclude Include="basic structures\circularqueue.h" />
+    <ClInclude Include="basic structures\commitgraph.h" />
+    <ClInclude Include="basic structures\dynamicarray.h" />
+    <ClInclude Include="basic structures\graph.h" />
+    <ClInclude Include="basic structures\hash.h" />
+    <ClInclude Include="basic structures\minheap.h" />
+    <ClInclude Include="basic structures\N_arytree.h" />
+    <ClInclude Include="basic structures\sort.h" />
+    <ClInclude Include="basic structures\stack.h" />
+    <ClInclude Include="engine\engine.h" />
+    <ClInclude Include="engine\enginedata.h" />
+    <ClInclude Include="engine\enginestringhelp.h" />
+    <ClInclude Include="engine\tracker.h" />
+    <ClInclude Include="engine\utilityfuncs.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>

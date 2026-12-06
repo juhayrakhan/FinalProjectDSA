@@ -1,7 +1,5 @@
 #include "minheap.h"
 
-/// complete 
-
 template <class X>
 void swapItems(X& a, X& b) {
     X temp = a;

@@ -1,8 +1,6 @@
 #include "engine.h"
 using namespace std;
 
-/// complete 
-
 Doc* Engine::newDocRaw(FileNode* node) {
 	Doc* d = allocate<Doc>();
 	d->id = ++nextFile;

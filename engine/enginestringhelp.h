@@ -3,8 +3,6 @@
 #include <string>
 using namespace std;
 
-/// complete 
-
 inline void cleanstring(const string& s, DynamicArray<string>& ret) {
 	ret.clear();
 	int count = static_cast<int>(s.size());

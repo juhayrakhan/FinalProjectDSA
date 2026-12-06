@@ -2,8 +2,6 @@
 #include "../engine/tracker.h"
 #include "hash.h"
 
-/// complete 
-
 struct Bloom {
     unsigned int m, k;
     unsigned char* bits;

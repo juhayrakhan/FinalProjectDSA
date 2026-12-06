@@ -1,7 +1,7 @@
 #include "engine.h"
 using namespace std;
 
-/// complete 
+ 
 
 void Engine::finishCheck() {
 	LF.print_wline("invariants: all ok (checked after " + LF.stringifynum(checkCount) + " commands)");

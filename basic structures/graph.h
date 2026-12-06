@@ -6,8 +6,6 @@
 #include <string>
 using namespace std;
 
-/// complete 
-
 struct Edge {
 	unsigned int other; int count;
 	Edge(): other(0), count(0) {}

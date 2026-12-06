@@ -1,7 +1,5 @@
 #pragma once
 
-/// complete 
-
 template <class X>
 struct CircularQueue {
 	X* arr;

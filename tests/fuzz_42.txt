@@ -1,0 +1,151 @@
+check on
+open d2.txt
+unblock spam
+open d2.txt
+cd /
+open d5.txt
+open d6.txt
+restore 3
+open d2.txt
+open d5.txt
+open d4.txt
+search ca*
+merge d4.txt into d4.txt
+open d1.txt
+rm d1.txt
+open d2.txt
+open d1.txt
+open d2.txt
+new d2.txt
+merge d2.txt into d4.txt
+open d2.txt
+block spam
+as bob add "eggs honey pan"
+backlinks
+as carol add "salt cake"
+as bob edit 2 "honey"
+open d6.txt
+open d2.txt
+save
+cd ..
+as carol delete 1
+new d5.txt
+save
+as bob embed d3.txt
+open d1.txt
+merge d1.txt into d1.txt
+as bob edit 1 "flour"
+save
+as bob add "spam flour spam"
+mkdir f1
+bin
+as bob add "sugar"
+as carol add "salt syrup pan oven"
+discard
+open d5.txt
+mkdir f2
+search ca*
+new d3.txt
+as carol add "syrup honey salt"
+as alice insert 1 "salt eggs"
+merge d2.txt into d3.txt
+as carol add "oven pan"
+as alice add "maple milk"
+as alice add "pan sugar syrup syrup milk {{embed:d5.txt}}"
+unblock spam
+similar 3 30
+as bob add "flour pan eggs oven syrup [[d4.txt]]"
+as carol add "sugar sugar cake maple flour"
+as alice add "cake"
+cd ..
+open d3.txt
+as bob add "milk {{embed:d2.txt}}"
+as alice insert 2 "oven flour"
+new d6.txt
+merge d6.txt into d4.txt
+fork d4.txt d1.txt
+discard
+open d2.txt
+fork d1.txt d4.txt
+similar 3 30
+search fl*
+save
+unstar d3.txt
+save
+merge d3.txt into d5.txt
+new d3.txt
+as bob insert 3 "flour {{embed:d6.txt}}"
+new d3.txt
+cd /
+open d5.txt
+mkdir f1
+as bob edit 5 "maple milk eggs eggs"
+as bob edit 3 "honey milk syrup flour maple"
+as alice insert 5 "pan maple"
+as alice add "milk"
+as bob add "cake cake sugar cake"
+unblock spam
+restore 2
+mkdir f2
+fork d1.txt d2.txt
+merge d4.txt into d4.txt
+as carol add "salt maple honey honey"
+save
+as alice add "syrup flour flour eggs"
+view c1
+discard
+as bob add "maple syrup oven honey [[d6.txt]]"
+similar 3 30
+as alice edit 8 "salt sugar eggs"
+restore 1
+new d5.txt
+merge d4.txt into d6.txt
+as alice edit 4 "maple sugar"
+as bob insert 10 "cake milk honey"
+as carol add "eggs honey milk cake"
+related 2
+restore 4
+backlinks
+save
+mkdir f1
+as carol insert 15 "salt eggs milk cake salt"
+save
+save
+as bob insert 11 "flour milk"
+new d6.txt
+cd f2
+mkdir f1
+cd /
+cd /
+open d2.txt
+discard
+as alice edit 1 "maple pan spam milk"
+as alice add "cake spam oven spam"
+as bob add "oven pan eggs"
+new d1.txt
+as alice add "salt salt honey"
+new d4.txt
+as carol edit 4 "salt syrup"
+rm d4.txt
+as carol add "cake salt"
+save
+discard
+open d5.txt
+as alice add "milk"
+as bob delete 17
+merge d4.txt into d6.txt
+props d4.txt
+new d4.txt
+merge d6.txt into d3.txt
+as carol add "milk cake cake pan pan"
+as bob add "syrup cake"
+open d1.txt
+as bob add "eggs oven eggs salt maple"
+open d3.txt
+as alice add "eggs"
+save
+as carol insert 1 "milk pan honey"
+as alice insert 2 "spam"
+as carol delete 3
+as bob edit 2 "sugar salt sugar"
+merge d2.txt into d3.txt

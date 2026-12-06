@@ -1,8 +1,6 @@
 #pragma once
 #include "dynamicarray.h"
 
-/// complete 
-
 template <class X>
 struct Stack {
 	DynamicArray<X> arr;

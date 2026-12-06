@@ -1,99 +1,31 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <ClInclude Include="FinalProject\basic structures\avl.h">
-      <Filter>basicstructures</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\basic structures\bloom.h">
-      <Filter>basicstructures</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\basic structures\bplus.h">
-      <Filter>basicstructures</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\basic structures\dynamicarray.h">
-      <Filter>basicstructures</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\basic structures\circularqueue.h">
-      <Filter>basicstructures</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\basic structures\hash.h">
-      <Filter>basicstructures</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\basic structures\mergesort.h">
-      <Filter>basicstructures</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\basic structures\minheap.h">
-      <Filter>basicstructures</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\engine\enginedata.h">
-      <Filter>engine</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\engine\enginestringhelp.h">
-      <Filter>engine</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\engine\tracker.h">
-      <Filter>engine</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\basic structures\stack.h">
-      <Filter>basicstructures</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\engine\utilityfuncs.h">
-      <Filter>engine</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\engine\engine.h">
-      <Filter>engine\engine</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\basic structures\commitgraph.h">
-      <Filter>basicstructures</Filter>
-    </ClInclude>
-    <ClInclude Include="FinalProject\basic structures\N_arytree.h">
-      <Filter>basicstructures</Filter>
-    </ClInclude>
+    <ClCompile Include="engine\core.cpp" />
+    <ClCompile Include="engine\doc.cpp" />
+    <ClCompile Include="engine\explorer.cpp" />
+    <ClCompile Include="engine\history.cpp" />
+    <ClCompile Include="engine\search.cpp" />
+    <ClCompile Include="engine\tools.cpp" />
+    <ClCompile Include="src\main.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="FinalProject\main.cpp" />
-    <ClCompile Include="FinalProject\engine\core.cpp">
-      <Filter>engine\engine</Filter>
-    </ClCompile>
-    <ClCompile Include="FinalProject\engine\doc.cpp">
-      <Filter>engine\engine</Filter>
-    </ClCompile>
-    <ClCompile Include="FinalProject\engine\explorer.cpp">
-      <Filter>engine\engine</Filter>
-    </ClCompile>
-    <ClCompile Include="FinalProject\engine\search.cpp">
-      <Filter>engine\engine</Filter>
-    </ClCompile>
-    <ClCompile Include="FinalProject\engine\tools.cpp">
-      <Filter>engine\engine</Filter>
-    </ClCompile>
-    <ClCompile Include="FinalProject\engine\history.cpp">
-      <Filter>engine\engine</Filter>
-    </ClCompile>
-    <ClCompile Include="FinalProject\basic structures\graph.h">
-      <Filter>basicstructures</Filter>
-    </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <Filter Include="basicstructures">
-      <UniqueIdentifier>{6c7f7cde-714b-4384-b281-c5c068c75eb3}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="tests">
-      <UniqueIdentifier>{f51549a0-6aed-4e70-8c83-e4e62aa935a6}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="engine">
-      <UniqueIdentifier>{1c62d3a9-6083-4c29-a9b4-427338dc738d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="engine\engine">
-      <UniqueIdentifier>{2ee34cc1-b476-4ecb-943d-5c3279187c20}</UniqueIdentifier>
-    </Filter>
-  </ItemGroup>
-  <ItemGroup>
-    <Text Include="tests.txt">
-      <Filter>tests</Filter>
-    </Text>
-    <Text Include="fuzz_42.txt">
-      <Filter>tests</Filter>
-    </Text>
+    <ClInclude Include="engine\engine.h" />
+    <ClInclude Include="engine\enginedata.h" />
+    <ClInclude Include="engine\enginestringhelp.h" />
+    <ClInclude Include="engine\tracker.h" />
+    <ClInclude Include="engine\utilityfuncs.h" />
+    <ClInclude Include="basic structures\avl.h" />
+    <ClInclude Include="basic structures\bloom.h" />
+    <ClInclude Include="basic structures\bplus.h" />
+    <ClInclude Include="basic structures\circularqueue.h" />
+    <ClInclude Include="basic structures\commitgraph.h" />
+    <ClInclude Include="basic structures\dynamicarray.h" />
+    <ClInclude Include="basic structures\graph.h" />
+    <ClInclude Include="basic structures\hash.h" />
+    <ClInclude Include="basic structures\minheap.h" />
+    <ClInclude Include="basic structures\N_arytree.h" />
+    <ClInclude Include="basic structures\sort.h" />
+    <ClInclude Include="basic structures\stack.h" />
   </ItemGroup>
 </Project>

@@ -6,8 +6,6 @@
 
 using namespace std;
 
-/// complete 
-
 struct Doc {
 	unsigned int id; FileNode* node;
 	AVLTree tree;

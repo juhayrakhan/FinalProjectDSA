@@ -1,9 +1,7 @@
 #include "engine.h"
-#include "../basic structures/mergesort.h"
+#include "../basic structures/sort.h"
 #include "../basic structures/minheap.h"
 using namespace std;
-
-/// complete 
 
 static bool sortFileLineingsAsc(const FileLine& a, const FileLine& b) {
 	return cmpFileLine(a, b) < 0;

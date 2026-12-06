@@ -10,8 +10,6 @@ using namespace std;
 // just copypasted
 //
 
-/// complete 
-
 template <class X>
 struct maths {
 	static X maxx(X a, X b) { return a > b ? a : b; }

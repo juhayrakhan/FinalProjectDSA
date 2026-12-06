@@ -368,7 +368,7 @@ run nonexistent_script.txt
 
 fuzz
 fuzz abc 10
-fuzz 42 50
+fuzz 42 150
 
 # ------------------------------------------------------------------------------
 # 10. FINISH INVARIANT CHECK & EXIT (check off, exit)

@@ -3,8 +3,6 @@
 #include<string>
 using namespace std;
 
-/// complete 
-
 struct FileLine
 {
     unsigned int file;
@@ -61,7 +59,7 @@ struct BPlus {
         return (m + 1) / 2;
     }
 
-    BNode* mk(bool leaf) {
+    BNode* mk(bool leaf) const  {
         BNode* n = allocate<BNode>();
         n->leaf = leaf;
         n->nk = 0;
@@ -253,7 +251,10 @@ struct BPlus {
     }
 
     void fix(BNode* n, int i) {
+
+        if (!n || i < 0 || i > n->nk) return;
         BNode* c = n->ch[i];
+        if (!c) return;
         BNode* left;
         if (i > 0) left = n->ch[i - 1];
         else left = nullptr;

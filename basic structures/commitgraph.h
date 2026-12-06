@@ -10,8 +10,6 @@
 #include <string>
 using namespace std;
 
-/// complete 
-
 struct Operation {
 	int type;
 	unsigned long long id, anchor;
@@ -187,7 +185,7 @@ public:
 		}
 	}
 
-	void resetCheckCounts() {
+	void resetCheckCounts() const {
 		int i = 0;
 		while (i < commits.nb) {
 			HashMap<unsigned long long, CommitNode*, HId>::Node* x = commits.b[i];
