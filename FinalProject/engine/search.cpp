@@ -18,57 +18,57 @@ string Engine::absRef(Doc* doc, const string& refPath) {
 	return folder + "/" + refPath;
 }
 
-bool Engine::wouldCycle(Doc* srcDoc, Doc* targetDoc, string& cyclePath) {
+bool Engine::wouldCycle(Doc* source, Doc* destination, string& cycle) {
 	DynamicArray<unsigned int> cycleIds;
-	if (!docgraph.wouldCreateCycle(srcDoc->id, targetDoc->id, cycleIds)) return false;
+	if (!docgraph.wouldCreateCycle(source->id, destination->id, cycleIds)) return false;
 
-	if (srcDoc == targetDoc) {
-		cyclePath = display(srcDoc) + " -> " + display(targetDoc);
+	if (source == destination) {
+		cycle = display(source) + " -> " + display(destination);
 		return true;
 	}
 
-	cyclePath = "";
+	cycle = "";
 	for (int i = cycleIds.size() - 1; i >= 0; i--) {
 		Doc** nodeDoc = docById.find(cycleIds[i]);
-		if (nodeDoc) cyclePath += display(*nodeDoc) + " -> ";
+		if (nodeDoc) cycle += display(*nodeDoc) + " -> ";
 	}
-	cyclePath += display(targetDoc);
+	cycle += display(destination);
 	return true;
 }
 
-bool Engine::addRef(Doc* srcDoc, int kind, const string& path, int delta, string* cycleOut, int mode, int* appliedType) {
-	Doc* targetDoc = getdoc(path);
+bool Engine::addRef(Doc* source, int kind, const string& path, int delta, string* cycleOut, int mode, int* appliedType) {
+	Doc* destination = getdoc(path);
 	int status = 0;
 
 	if (delta > 0) {
-		if (targetDoc) {
-			if (kind == 1 && mode != 0 && !docgraph.hasEdge(srcDoc->id, targetDoc->id, kind)) {
+		if (destination) {
+			if (kind == 1 && mode != 0 && !docgraph.hasEdge(source->id, destination->id, kind)) {
 				string cycleStr;
-				if (wouldCycle(srcDoc, targetDoc, cycleStr)) {
+				if (wouldCycle(source, destination, cycleStr)) {
 					if (mode == 1) {
 						if (cycleOut) *cycleOut = cycleStr;
 						return false;
 					}
-					docgraph.addUnresolved(srcDoc->id, kind, path, delta);
+					docgraph.addUnresolved(source->id, kind, path, delta);
 					if (appliedType) *appliedType = 2;
 					return true;
 				}
 			}
-			docgraph.addEdge(srcDoc->id, targetDoc->id, kind, delta);
+			docgraph.addEdge(source->id, destination->id, kind, delta);
 			status = 1;
 		}
 		else {
-			docgraph.addUnresolved(srcDoc->id, kind, path, delta);
+			docgraph.addUnresolved(source->id, kind, path, delta);
 			status = 2;
 		}
 	}
 	else {
-		if (targetDoc && docgraph.hasEdge(srcDoc->id, targetDoc->id, kind)) {
-			docgraph.addEdge(srcDoc->id, targetDoc->id, kind, delta);
+		if (destination && docgraph.hasEdge(source->id, destination->id, kind)) {
+			docgraph.addEdge(source->id, destination->id, kind, delta);
 			status = 1;
 		}
 		else {
-			docgraph.addUnresolved(srcDoc->id, kind, path, delta);
+			docgraph.addUnresolved(source->id, kind, path, delta);
 			status = 2;
 		}
 	}
@@ -99,7 +99,7 @@ void Engine::textDeltas(Doc* doc, const string& text, int sign, DynamicArray<Del
 	}
 }
 
-bool Engine::applyGraphOps(Doc* doc, CircularQueue<Operation>& ops, string& cyclePath) {
+bool Engine::applyGraphOps(Doc* doc, CircularQueue<Operation>& ops, string& cycle) {
 	DynamicArray<Delta> deltas;
 	for (int i = 0; i < ops.size(); i++) {
 		Operation& op = ops.get(i);
@@ -118,7 +118,7 @@ bool Engine::applyGraphOps(Doc* doc, CircularQueue<Operation>& ops, string& cycl
 	DynamicArray<int> appliedTypes;
 	for (int i = 0; i < deltas.size(); i++) {
 		int status = 0;
-		if (deltas[i].d != 0 && !addRef(doc, deltas[i].k, deltas[i].path, deltas[i].d, &cyclePath, 1, &status)) {
+		if (deltas[i].d != 0 && !addRef(doc, deltas[i].k, deltas[i].path, deltas[i].d, &cycle, 1, &status)) {
 			// Roll back previously applied deltas so failed saves/merges stay atomic
 			for (int j = i - 1; j >= 0; j--) {
 				if (deltas[j].d == 0) continue;
@@ -149,17 +149,17 @@ void Engine::rebuildGraph(Doc* doc) {
 
 void Engine::healAll() {
 	for (int docIdx = 0; docIdx < docs.size(); docIdx++) {
-		Doc* srcDoc = docs[docIdx];
-		if (srcDoc->inBin) continue;
-		GraphNode* graphNode = docgraph.get(srcDoc->id);
+		Doc* source = docs[docIdx];
+		if (source->inBin) continue;
+		GraphNode* graphNode = docgraph.get(source->id);
 		if (!graphNode) continue;
 
 		for (int kind = 0; kind < 2; kind++) {
 			for (int i = 0; i < graphNode->unres[kind].size();) {
-				Doc* targetDoc = getdoc(graphNode->unres[kind][i].path);
+				Doc* destination = getdoc(graphNode->unres[kind][i].path);
 				string cycleStr;
-				if (targetDoc && !(kind == 1 && wouldCycle(srcDoc, targetDoc, cycleStr))) {
-					docgraph.addEdge(srcDoc->id, targetDoc->id, kind, graphNode->unres[kind][i].count);
+				if (destination && !(kind == 1 && wouldCycle(source, destination, cycleStr))) {
+					docgraph.addEdge(source->id, destination->id, kind, graphNode->unres[kind][i].count);
 					graphNode->unres[kind].removeAt(i);
 				}
 				else {
@@ -450,7 +450,11 @@ void Engine::Similar(DynamicArray<string>& args) {
 }
 
 void Engine::pairCounts(Sh& docA, Sh& docB, long& bloomAB, long& bloomBA, long& exactAB, long& exactBA) {
-	bloomAB = bloomBA = exactAB = exactBA = 0;
+	bloomAB = 0;
+	bloomBA = 0;
+	exactAB = 0;
+	exactBA = 0;
+
 	for (int i = 0; i < docA.n; i++) {
 		if (docB.bf->test((*docA.list)[i])) bloomAB++;
 		if (docB.set->find((*docA.list)[i])) exactAB++;

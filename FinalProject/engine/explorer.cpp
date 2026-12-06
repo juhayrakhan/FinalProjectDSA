@@ -112,15 +112,23 @@ void Engine::ls(DynamicArray<string>& args) {
 	if (i < count) {
 		const string& opt = args[i];
 		if (opt == "name" || opt == "modified" || opt == "size" || opt == "ext") {
-			sortkey = opt == "name" ? 0 : opt == "modified" ? 1 : opt == "size" ? 2 : 3;
+			//sortkey = opt == "name" ? 0 : opt == "modified" ? 1 : opt == "size" ? 2 : 3;
+			if (opt == "name") sortkey = 0;
+			else if (opt == "modified") sortkey = 1;
+			else if (opt == "size") sortkey = 2;
+			else sortkey = 3;
 			i++;
 			if (i < count && (args[i] == "asc" || args[i] == "desc")) {
-				descending = (args[i] == "desc");
+				//	descending = (args[i] == "desc");
+				if (args[i] == "desc") descending = true;
+				else descending = false;
 				i++;
 			}
 		}
 		else if (opt == "asc" || opt == "desc") {
-			descending = (opt == "desc");
+			//descending = (opt == "desc");
+			if (opt == "desc") descending = true;
+			else descending = false;
 			i++;
 		}
 	}
@@ -146,6 +154,7 @@ void Engine::ls(DynamicArray<string>& args) {
 	for (int j = 0; j < folders.size(); j++) LF.print_wline(folders[j]->name + "/");
 	for (int j = 0; j < regular.size(); j++) LF.print_wline(fileLine(regular[j]));
 }
+
 
 void Engine::star(const string& path, bool starOn) {
 	FileNode* n = files.lookup(currdir->path, path);
@@ -254,6 +263,13 @@ void Engine::DFSstoredocs(FileNode* n, DynamicArray<Doc*>& out) {
 		DFSstoredocs(n->child[i], out);
 }
 
+string Engine::freeNameFor(FileNode* folder, const string& wanted) {
+	string name = wanted;
+	while (files.findKid(folder, name))
+		name = restoredName(name);
+	return name;
+}
+
 void Engine::restore(const string& numstr) {
 	int id;
 	if (!integerr(numstr, id)) { LF.usage("restore <n>"); return; }
@@ -267,19 +283,18 @@ void Engine::restore(const string& numstr) {
 	bool folderExists = origFolder && !origFolder->file;
 	FileNode* targetFolder = folderExists ? origFolder : files.getRoot();
 
-	string finalName = item->origName;
-	bool renamed = false;
-	while (files.findKid(targetFolder, finalName)) {
-		renamed = true;
-		finalName = restoredName(finalName);
-	}
+	string finalName = freeNameFor(targetFolder, item->origName);
+	bool   renamed = (finalName != item->origName);
+
+	string origName = item->origName;
+	string origParent = item->origParent;
 
 	node->name = finalName;
 	node->parent = targetFolder;
 	targetFolder->child.push(node);
 	files.relinkPaths(node);
 
-	string origName = item->origName, origParent = item->origParent;
+	//	string origName = item->origName, origParent = item->origParent;
 	bin.removeAt(idx);
 	deallocate(item);
 

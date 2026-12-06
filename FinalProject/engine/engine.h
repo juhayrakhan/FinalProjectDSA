@@ -83,6 +83,7 @@ private:
 	void rm(const string& a);
 	void movetobin();
 	void DFSstoredocs(FileNode* n, DynamicArray<Doc*>& out);
+	string freeNameFor(FileNode* folder, const string& wanted);
 	void restore(const string& a);
 	void killSubtree(FileNode* n, int& cnt);
 	void EmptyBin();

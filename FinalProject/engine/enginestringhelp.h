@@ -3,7 +3,7 @@
 #include <string>
 using namespace std;
 
-/// COMPLETE
+
 
 inline void cleanstring(const string& s, DynamicArray<string>& ret) {
 	ret.clear();
