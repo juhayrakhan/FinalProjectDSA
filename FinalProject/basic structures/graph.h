@@ -6,14 +6,23 @@
 #include <string>
 using namespace std;
 
-struct Edge { unsigned int other; int count; };
-struct Unres { string path; int count; };
+/// complete 
+
+struct Edge {
+	unsigned int other; int count;
+	Edge(): other(0), count(0) {}
+};
+struct Unres {
+	string path; int count;
+	Unres(): path(""), count(0){}
+};
 
 struct GraphNode {
 	DynamicArray<Edge> out[2], in[2];
 	DynamicArray<Unres> unres[2];
-	int visit = 0;
-	unsigned int parent = 0;
+	int visit;
+	unsigned int parent;
+	GraphNode():  visit(0), parent(0){}
 };
 
 class Graph {

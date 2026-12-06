@@ -1,6 +1,8 @@
 #include "engine.h"
 using namespace std;
 
+/// complete 
+
 void Engine::finishCheck() {
 	LF.print_wline("invariants: all ok (checked after " + LF.stringifynum(checkCount) + " commands)");
 	checkOn = false;
@@ -78,7 +80,7 @@ bool Engine::checkInvertedIndex(DynamicArray<AVLTree*>& savedTrees) {
 		for (AvlNode* line = savedTrees[i]->first(); line; line = AVLTree::next(line)) {
 			uniquewords(line->text, words);
 			for (int j = 0; j < words.size(); j++) {
-				DynamicArray<Posting>* bucket = index.get(words[j]);
+				DynamicArray<FileLine>* bucket = index.get(words[j]);
 				bool found = false;
 				if (bucket) {
 					for (int q = 0; q < bucket->size(); q++) {
@@ -96,7 +98,7 @@ bool Engine::checkInvertedIndex(DynamicArray<AVLTree*>& savedTrees) {
 	for (BNode* leaf = index.firstLeaf(); leaf; leaf = leaf->next) {
 		for (int i = 0; i < leaf->nk; i++) {
 			for (int j = 0; j < leaf->post[i]->size(); j++) {
-				Posting& post = (*leaf->post[i])[j];
+				FileLine& post = (*leaf->post[i])[j];
 				int docIdx = -1;
 				for (int q = 0; q < docs.size(); q++) {
 					if (docs[q]->id == post.file) docIdx = q;

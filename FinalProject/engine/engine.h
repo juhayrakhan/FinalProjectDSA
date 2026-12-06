@@ -5,9 +5,7 @@
 #include "../basic structures/graph.h"
 using namespace std;
 
-const int BP_FUZZ_ORDER = 3;
-void Fuzz(const string& ss, const string& cs);
-struct FuzzInput;
+/// complete 
 
 const int docmax = 50;
 
@@ -160,6 +158,10 @@ private:
 	/// tools.cpp end
 };
 
+
+// fuzzing
+const int BP_FUZZ_ORDER = 3;
+
 static int rnd(unsigned int& st, int n) {  
 	st = (unsigned int)(((unsigned long long)st * 1103515245ULL + 12345ULL) % 2147483648ULL);
 	return ((st >> 8) % (unsigned int)n);
@@ -226,6 +228,10 @@ struct FuzzInput: public Input {
 		return true;
 	}
 	bool isScript() { return false; }
+
+	FuzzInput(): st(nullptr), f(nullptr)
+	{
+	}
 };
 
 inline void Fuzz(const string& ss, const string& cs) {

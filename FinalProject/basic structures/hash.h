@@ -1,7 +1,8 @@
 #pragma once
 #include <string>
 using namespace std;
-//done
+
+/// complete 
 
 inline unsigned int fnv1a(const string& s) {
 	unsigned int h = 2166136261u;
@@ -30,7 +31,6 @@ struct HashMap {
 		V val;
 		Node* next;
 	};
-
 	Node** b;
 	int nb;
 	int count;

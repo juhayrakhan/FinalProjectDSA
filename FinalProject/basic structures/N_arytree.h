@@ -1,9 +1,10 @@
 #pragma once
-#include "dynamicarray.h"
 #include "hash.h"
 #include "../engine/tracker.h"
 #include <string>
 using namespace std;
+
+/// complete 
 
 struct Doc;
 
@@ -36,9 +37,8 @@ public:
 
 	void freeSubtree(FileNode* n) {
 		if (!n) return;
-		for (int i = 0; i < n->child.size(); i++) {
+		for (int i = 0; i < n->child.size(); i++) 
 			freeSubtree(n->child[i]);
-		}
 		deallocate(n);
 	}
 
@@ -54,9 +54,8 @@ public:
 	}
 
 	bool isAncestorOrSame(FileNode* anc, FileNode* n) {
-		for (; n; n = n->parent) {
+		for (; n; n = n->parent) 
 			if (n == anc) return true;
-		}
 		return false;
 	}
 
@@ -113,9 +112,8 @@ public:
 	}
 
 	void detachSubtree(FileNode* n) {
-		for (int i = 0; i < n->child.size(); i++) {
+		for (int i = 0; i < n->child.size(); i++)
 			detachSubtree(n->child[i]);
-		}
 		paths.erase(n->path);
 	}
 
@@ -129,9 +127,8 @@ public:
 	void relinkPaths(FileNode* n) {
 		n->path = joinPath(n->parent, n->name);
 		paths.put(n->path, n);
-		for (int i = 0; i < n->child.size(); i++) {
+		for (int i = 0; i < n->child.size(); i++)
 			relinkPaths(n->child[i]);
-		}
 	}
 
 };

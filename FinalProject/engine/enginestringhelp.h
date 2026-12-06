@@ -3,11 +3,11 @@
 #include <string>
 using namespace std;
 
-
+/// complete 
 
 inline void cleanstring(const string& s, DynamicArray<string>& ret) {
 	ret.clear();
-	int count = s.size();
+	int count = static_cast<int>(s.size());
 	for (int i = 0; i < count; i++)
 		if (isCharacter(s[i])) {
 			string x;
@@ -33,7 +33,7 @@ inline void uniquewords(const string& s, DynamicArray<string>& ret) {
 }
 
 inline void getquoted(const string& s, DynamicArray<string>& t, string& quotepart) {
-	int n = s.size();
+	int n = static_cast<int>(s.size());
 	t.clear(); quotepart.clear();
 	for (int i = 0; i < n;) {
 		while (i < n && (s[i] == ' ' || s[i] == '\t' || s[i] == '\r'))
@@ -103,14 +103,14 @@ inline bool validAuthor(const string& s) {
 }
 
 inline string getextension(const string& n) {
-	int k = n.rfind('.');
+	int k = static_cast<int>(n.rfind('.'));
 	return k < 0 ? string("") : n.substr(k + 1);
 }
 
 inline long docsize(Doc* d) {
 	long s = 0;
 	for (AvlNode* x = d->tree.first(); x; x = AVLTree::next(x))
-		s += x->text.size() + 1;
+		s += static_cast<int>(x->text.size()) + 1;
 	return s;
 }
 
@@ -133,8 +133,8 @@ inline bool validDir(const string& t) {
 	int i = 1;
 	if (i >= t.size()) return false;
 	while (i <= t.size()) {
-		int j = t.find('/', i);
-		if (j < 0) j = t.size();
+		int j = static_cast<int>(t.find('/', i));
+		if (j < 0) j = static_cast<int>(t.size());
 		if (!validName(t.substr(i, j - i))) return false;
 		i = j + 1;
 	}
@@ -145,10 +145,10 @@ inline void scandirectory(const string& text, int kind, DynamicArray<string>& ou
 	string op = kind ? "{{embed:" : "[[", cl = kind ? "}}" : "]]";
 	int i = 0;
 	for (;;) {
-		int a = text.find(op, i);
+		int a = static_cast<int>(text.find(op, i));
 		if (a < 0) break;
-		int s = a + op.size();
-		int e = text.find(cl, s);
+		int s = a + static_cast<int>(op.size());
+		int e = static_cast<int>(text.find(cl, s));
 		if (e < 0) break;
 		string t = text.substr(s, e - s);
 		if (validDir(t)) { out.push(t); i = e + 2; }

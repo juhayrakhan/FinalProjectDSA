@@ -3,23 +3,26 @@
 #include<string>
 using namespace std;
 
-struct Posting
+/// complete 
+
+struct FileLine
 {
     unsigned int file;
     unsigned long long line;
-    Posting(): file(-1), line(-1){}
+    FileLine(): file(-1), line(-1){}
 };
 
-inline int cmpPost(const Posting& a, const Posting& b) {
+inline int cmpFileLine(const FileLine& a, const FileLine& b) {
     if (a.file != b.file) return a.file < b.file ? -1 : 1;
     if (a.line != b.line) return a.line < b.line ? -1 : 1;
     return 0;
 }
-struct KP
+
+struct KeyedFL
 {
     string key;
-    Posting p;
-    KP(): key(""){}
+    FileLine p;
+    KeyedFL(): key(""){}
 };
 
 struct BNode {
@@ -27,20 +30,22 @@ struct BNode {
     int nk;
     string* keys;
     BNode** ch;
-    DynamicArray<Posting>** post;
+    DynamicArray<FileLine>** post;
     BNode* next;
 
 };
 
+struct Split
+{
+    bool did;
+    string key;
+    BNode* right;
+    Split(): did(false),key(""), right(nullptr) {}
+};
+
 struct BPlus {
     int m; BNode* root;
-    struct Split
-    {
-        bool did;
-        string key;
-        BNode* right;
-    };
-
+    
     BPlus(int order) : m(order), root(nullptr) {}
     ~BPlus()
     {
@@ -66,7 +71,7 @@ struct BPlus {
         n->keys = allocate < string>(m + 2);
         if (leaf)
         {
-            n->post = allocate< DynamicArray<Posting>*>(m + 2);
+            n->post = allocate< DynamicArray<FileLine>*>(m + 2);
             for (int i = 0; i < m + 2; i++)
                 n->post[i] = 0;
         }
@@ -110,7 +115,7 @@ struct BPlus {
         }
         return n;
     }
-    DynamicArray<Posting>* get(const string& key) const {
+    DynamicArray<FileLine>* get(const string& key) const {
         BNode* l = leafFor(key);
         if (l == nullptr) return 0;
         for (int i = 0; i < l->nk; i++)
@@ -127,7 +132,7 @@ struct BPlus {
     }
 
 
-    void insert(const string& key, const Posting& p) {
+    void insert(const string& key, const FileLine& p) {
         if (!root) root = mk(true);
         Split s = ins(root, key, p);
         if (s.did) {
@@ -139,7 +144,7 @@ struct BPlus {
             root = r;
         }
     }
-    Split ins(BNode* n, const string& key, const Posting& p) {
+    Split ins(BNode* n, const string& key, const FileLine& p) {
         Split res;
         res.did = false;
         res.right = 0;
@@ -147,10 +152,10 @@ struct BPlus {
             int i = 0;
             while (i < n->nk && n->keys[i] < key) i++;
             if (i < n->nk && n->keys[i] == key) {
-                DynamicArray<Posting>& L = *n->post[i];
+                DynamicArray<FileLine>& L = *n->post[i];
                 int j = 0;
-                while (j < L.size() && cmpPost(L[j], p) < 0) j++;
-                if (j < L.size() && cmpPost(L[j], p) == 0) return res;
+                while (j < L.size() && cmpFileLine(L[j], p) < 0) j++;
+                if (j < L.size() && cmpFileLine(L[j], p) == 0) return res;
                 L.insertAt(j, p);
                 return res;
             }
@@ -160,7 +165,7 @@ struct BPlus {
                 n->post[j] = n->post[j - 1];
             }
             n->keys[i] = key;
-            n->post[i] = allocate < DynamicArray<Posting>>();
+            n->post[i] = allocate < DynamicArray<FileLine>>();
             n->post[i]->push(p);
             n->nk++;
             if (n->nk >= m) {
@@ -207,20 +212,20 @@ struct BPlus {
     }
 
 
-    void remove(const string& key, const Posting& p) {
+    void remove(const string& key, const FileLine& p) {
         if (!root) return;
         rem(root, key, p);
         if (root->leaf && root->nk == 0) { freeNode(root); root = 0; }
         else if (!root->leaf && root->nk == 0) { BNode* c = root->ch[0]; freeNode(root); root = c; }
     }
-    void rem(BNode* n, const string& key, const Posting& p) {
+    void rem(BNode* n, const string& key, const FileLine& p) {
         if (n->leaf) {
             int i = 0;
             while (i < n->nk && n->keys[i] < key) i++;
             if (i >= n->nk || !(n->keys[i] == key)) return;
-            DynamicArray<Posting>& L = *n->post[i];
+            DynamicArray<FileLine>& L = *n->post[i];
             int j = 0;
-            while (j < L.size() && cmpPost(L[j], p) != 0) j++;
+            while (j < L.size() && cmpFileLine(L[j], p) != 0) j++;
             if (j >= L.size()) return;
             L.removeAt(j);
             if (L.empty()) {
@@ -366,7 +371,7 @@ struct BPlus {
         return true;
     }
 
-    void scanPrefix(const string& pre, DynamicArray<Posting>& out) const {
+    void scanPrefix(const string& pre, DynamicArray<FileLine>& out) const {
         BNode* leaf = leafFor(pre);
         int pos = 0;
         if (leaf) while (pos < leaf->nk && leaf->keys[pos] < pre) pos++;
@@ -378,27 +383,27 @@ struct BPlus {
             leaf = leaf->next; pos = 0;
         }
     }
-    void collectFile(unsigned int file, DynamicArray<KP>& out) const {
+    void collectFile(unsigned int file, DynamicArray<KeyedFL>& out) const {
         for (BNode* leaf = firstLeaf(); leaf; leaf = leaf->next)
             for (int i = 0; i < leaf->nk; i++)
                 for (int j = 0; j < leaf->post[i]->size(); j++)
                     if ((*leaf->post[i])[j].file == file)
                     {
-                        KP kp; kp.key = leaf->keys[i];
+                        KeyedFL kp; kp.key = leaf->keys[i];
                         kp.p = (*leaf->post[i])[j];
                         out.push(kp);
                     }
     }
     void purgeFile(unsigned int file) {
-        DynamicArray<KP> v; collectFile(file, v);
+        DynamicArray<KeyedFL> v; collectFile(file, v);
         for (int i = 0; i < v.size(); i++)
             remove(v[i].key, v[i].p);
     }
     void copyFile(unsigned int from, unsigned int to) {
-        DynamicArray<KP> v; collectFile(from, v);
+        DynamicArray<KeyedFL> v; collectFile(from, v);
         for (int i = 0; i < v.size(); i++)
         {
-            Posting p = v[i].p;
+            FileLine p = v[i].p;
             p.file = to;
             insert(v[i].key, p);
         }
@@ -454,14 +459,14 @@ struct BPlus {
                 return false;
             }
             for (int i = 0; i < n->nk; i++) {
-                DynamicArray<Posting>& L = *n->post[i];
+                DynamicArray<FileLine>& L = *n->post[i];
                 if (L.empty())
                 {
                     str = "empty posting list for '" + n->keys[i] + "'";
                     return false;
                 }
                 for (int j = 1; j < L.size(); j++)
-                    if (cmpPost(L[j - 1], L[j]) >= 0)
+                    if (cmpFileLine(L[j - 1], L[j]) >= 0)
                     {
                         str = "postings of '" + n->keys[i] + "' not sorted";
                         return false;

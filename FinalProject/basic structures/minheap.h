@@ -1,7 +1,8 @@
 #pragma once
 #include "dynamicarray.h"
 
-//done
+/// complete 
+
 struct HeapItem
 {
 	double score;
@@ -42,7 +43,7 @@ struct MinHeap {
 			i = m;
 		}
 	}
-	void offer(const HeapItem& it) {
+	void offer(HeapItem& it) {
 		if (h.size() < k)
 		{
 			h.push(it);
